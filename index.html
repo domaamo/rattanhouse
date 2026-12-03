@@ -200,21 +200,30 @@
           rgba(251, 247, 236, .22) 88%,
           rgba(251, 247, 236, .08) 100%);
       }
-      /* On narrow screens the text column spans nearly the full width, so
-         the haze stays strong across the whole hero to keep the text legible. */
+      /* On narrow screens two things change (desktop stays exactly as above):
+         1) The portrait crop is re-aimed at the middle of the photo — the
+            rattan sofa and round table — instead of letting the narrow
+            frame drift to the photo's left edge.
+         2) The haze is lighter than before so the photo shows through,
+            while a soft cream halo behind the headline and lede keeps the
+            text reading clearly over it. */
       @media (max-width: 700px) {
+        .hero-bg img { object-position: 54% 42%; }
         .hero-wash {
           background: linear-gradient(to right,
-            rgba(251, 247, 236, .97) 0%,
-            rgba(251, 247, 236, .92) 55%,
-            rgba(251, 247, 236, .78) 100%);
+            rgba(251, 247, 236, .88) 0%,
+            rgba(251, 247, 236, .76) 40%,
+            rgba(251, 247, 236, .58) 70%,
+            rgba(251, 247, 236, .42) 100%);
         }
         [dir="rtl"] .hero-wash {
           background: linear-gradient(to left,
-            rgba(251, 247, 236, .97) 0%,
-            rgba(251, 247, 236, .92) 55%,
-            rgba(251, 247, 236, .78) 100%);
+            rgba(251, 247, 236, .88) 0%,
+            rgba(251, 247, 236, .76) 40%,
+            rgba(251, 247, 236, .58) 70%,
+            rgba(251, 247, 236, .42) 100%);
         }
+        .hero h1, .hero p.lede { text-shadow: 0 1px 12px rgba(251, 247, 236, .9), 0 0 3px rgba(251, 247, 236, .75); }
       }
       /* Bottom of the hero fades into the cream page background. */
       .hero-fade {
