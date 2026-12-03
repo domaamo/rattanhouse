@@ -395,33 +395,23 @@
       .gold-rule::before { content: ""; position: absolute; inset-inline-start: -14px; top: -2.5px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
     </style>
     <style>
-      /* ---------- Toolbar (FIXED under the header) ----------
-         Truly fixed: pinned directly under the sticky header and visible
-         in the exact same spot at all times, wherever the visitor has
-         scrolled to — hero, collection, about or footer. Kept compact
-         (slim padding, small controls) so it covers as little content
-         as possible on mobile and desktop. */
+      /* ---------- Toolbar (static, above the products) ----------
+         Sits in normal page flow directly above the product grid,
+         exactly where it has always been in the layout. It scrolls
+         away with the page like any other content — it does not
+         follow the visitor while they browse the products. */
       .toolbar {
-        position: fixed; top: var(--header-h, 68px); left: 50%; transform: translateX(-50%);
-        width: min(1180px, calc(100% - 1rem)); z-index: 55;
+        position: static;
         background: color-mix(in srgb, var(--bg-soft) 92%, transparent);
         backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
         border: 1px solid var(--line); border-radius: 16px;
-        padding: .5rem .6rem; display: grid; gap: .45rem; margin-bottom: 0;
+        padding: .5rem .6rem; display: grid; gap: .45rem; margin-bottom: 1.2rem;
         box-shadow: var(--shadow);
       }
-      @media (min-width: 860px) { .toolbar { grid-template-columns: 1fr auto; align-items: center; width: min(1180px, calc(100% - 2rem)); } }
-      /* Reserve the fixed bar's height inside the collection flow so the
-         grid never slides underneath it, and keep anchored sections clear
-         of header + bar when jumped to from the nav. */
-      #collection { scroll-margin-top: calc(var(--header-h, 68px) + 152px); }
-      #about, #contact { scroll-margin-top: calc(var(--header-h, 68px) + 152px); }
-      #collection .count-line { margin-top: 8.8rem; }
-      @media (min-width: 860px) {
-        #collection { scroll-margin-top: calc(var(--header-h, 68px) + 76px); }
-        #about, #contact { scroll-margin-top: calc(var(--header-h, 68px) + 76px); }
-        #collection .count-line { margin-top: 4.4rem; }
-      }
+      @media (min-width: 860px) { .toolbar { grid-template-columns: 1fr auto; align-items: center; } }
+      /* Keep anchored sections clear of the sticky header when jumped
+         to from the nav. */
+      #collection, #about, #contact { scroll-margin-top: calc(var(--header-h, 68px) + 16px); }
       .search-wrap { position: relative; }
       .search-wrap svg { position: absolute; inset-inline-start: .85rem; top: 50%; transform: translateY(-50%); color: var(--ink-faint); pointer-events: none; }
       .search-wrap input {
@@ -1847,9 +1837,9 @@
         else if (themeMq.addListener) themeMq.addListener(onThemeMq);
       }
 
-      /* Keep --header-h equal to the real sticky-header height so the
-         products toolbar pins exactly underneath it at any width or
-         language (the Arabic header can sit a touch taller). */
+      /* Keep --header-h equal to the real sticky-header height so
+         anchored sections clear the header at any width or language
+         (the Arabic header can sit a touch taller). */
       function syncHeaderH() {
         var h = document.querySelector(".site-header");
         if (h && h.offsetHeight) document.documentElement.style.setProperty("--header-h", h.offsetHeight + "px");
