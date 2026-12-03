@@ -9,6 +9,10 @@
          browser restoring the previous scroll position, as early as
          possible — before first paint. */
       try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+      /* Mark that JavaScript is running: the scroll-reveal pre-state
+         (invisible until revealed) is only ever applied under html.js,
+         so content can never be stuck hidden if scripts fail. */
+      document.documentElement.classList.add("js");
       /* Theme: apply the visitor's saved choice before first paint; on a
          first visit fall back to the device's own light/dark preference.
          If scripts/storage are unavailable the CSS media query below
@@ -719,26 +723,70 @@
         100% { transform: translate3d(-1.6vw, 96vh, 0) rotate(360deg); opacity: 0; }
       }
       .hero-in { z-index: 2; }
-      /* --- Gold marquee strip under the hero --- */
-      .gold-marquee { background: linear-gradient(90deg, var(--gold-deep), var(--gold) 30%, #d9bc6a 50%, var(--gold) 70%, var(--gold-deep)); color: #fffdf5; overflow: hidden; padding: .5rem 0; border-block: 1px solid color-mix(in srgb, var(--gold-deep) 55%, transparent); position: relative; z-index: 3; }
-      .marquee-track { display: flex; width: max-content; direction: ltr; animation: marqueeMove 36s linear infinite; }
+      /* --- Ticker strip under the hero: plain page background, the
+         moving text framed between two thin lines, no fill colour.
+         It moves at every width and never pauses on hover; the loop
+         duration comes from the admin setting (--ticker-dur). --- */
+      .gold-marquee { background: transparent; color: var(--olive-deep); overflow: hidden; padding: .55rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; z-index: 3; }
+      .marquee-track { display: flex; width: max-content; direction: ltr; animation: marqueeMove var(--ticker-dur, 36s) linear infinite; will-change: transform; }
       .gold-marquee:hover .marquee-track { animation-play-state: running; }
       .marquee-group { display: flex; flex: none; align-items: center; }
       .marquee-group span { font-weight: 800; font-size: .95rem; white-space: nowrap; padding: 0 1.1rem; letter-spacing: .01em; }
-      .marquee-group i { font-style: normal; opacity: .85; }
+      .marquee-group i { font-style: normal; color: var(--gold); opacity: .9; }
       @keyframes marqueeMove { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-      /* --- Scroll reveal (fade + slide-up) --- */
-      /* Elements stay fully visible/reachable by default; entering the
-         viewport plays a one-shot fade + slide-up keyframe animation. */
-      .reveal.in { animation: revealIn .65s cubic-bezier(.22,.8,.3,1) both; animation-delay: var(--rd, 0s); }
-      @keyframes revealIn { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+      /* --- Scroll reveal (fade + slide-up) ---
+         Elements rest in their natural, fully visible state. The
+         observer adds .in as an element approaches the viewport —
+         including elements already on screen at first load, on
+         desktop and mobile alike — and the keyframe (fill-mode
+         backwards) plays the fade + slide-up from that moment.
+         Because the resting state is visible, content can never be
+         stuck hidden if the observer is interrupted: worst case a
+         section simply appears without the animation. */
+      .reveal.in { animation: revealIn .7s cubic-bezier(.22,.8,.3,1) backwards; animation-delay: var(--rd, 0s); }
+      @keyframes revealIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+      /* Heavy ambient motion pauses while the tab is hidden. */
+      html.motion-paused .hero-bg img,
+      html.motion-paused .hero-leaves span,
+      html.motion-paused .marquee-track { animation-play-state: paused !important; }
+      /* Fewer, lighter leaves on small screens so the fall stays smooth. */
+      @media (max-width: 700px) {
+        .hero-leaves span:nth-child(n+7) { display: none; }
+        .hero-leaves span { opacity: 0; }
+      }
       /* --- Product image hover zoom inside the card --- */
       .card-media { overflow: hidden; }
       .card-media img { transition: transform .55s cubic-bezier(.22,.8,.3,1); }
       .card:hover { box-shadow: 0 18px 38px rgba(84,66,32,.18); }
       .card:hover .card-media img { transform: scale(1.09); }
-      .icon-btn.share { background: var(--surface); color: var(--olive-deep); }
-      .icon-btn.share:hover { border-color: var(--gold); color: var(--gold-deep); }
+      /* --- Admin photo manager: thumbnails only, links stay hidden --- */
+      .photo-manager { display: grid; gap: .65rem; }
+      .photo-manager .form-thumbs { margin-top: 0; gap: .6rem; }
+      .thumb-wrap { position: relative; width: 78px; height: 78px; flex: none; }
+      .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+      .thumb-x {
+        position: absolute; top: -8px; inset-inline-end: -8px; z-index: 2;
+        width: 25px; height: 25px; min-height: 25px; border-radius: 50%; padding: 0;
+        border: 1px solid var(--line); background: var(--surface); color: var(--danger);
+        display: grid; place-items: center; font-size: 15px; line-height: 1; box-shadow: var(--shadow);
+      }
+      .thumb-x:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+      .thumb-wrap.uploading img { opacity: .4; }
+      .upload-bar { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+      .upload-bar i { display: block; height: 100%; width: 0; background: var(--gold); border-radius: 99px; transition: width .3s ease; }
+      .upload-status { font-size: .88rem; font-weight: 700; color: var(--ink-soft); margin: 0; min-height: 1.15em; line-height: 1.5; }
+      .upload-status.error { color: var(--danger); }
+      /* --- Admin reorder controls (drag handle + up/down) --- */
+      .ai-main { display: flex; gap: .7rem; align-items: center; flex: 1; min-width: 0; background: none; border: 0; padding: 0; color: inherit; text-align: start; cursor: pointer; font: inherit; }
+      .ai-order { display: flex; flex-direction: column; gap: .3rem; flex: none; }
+      .ai-order button { width: 30px; height: 30px; min-height: 30px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); display: grid; place-items: center; padding: 0; }
+      .ai-order button:hover { border-color: var(--gold); color: var(--gold-deep); }
+      .ai-order button:disabled { opacity: .3; pointer-events: none; }
+      .ai-drag { flex: none; width: 24px; height: 46px; min-height: 46px; display: grid; place-items: center; color: var(--ink-faint); cursor: grab; background: none; border: 0; padding: 0; touch-action: none; }
+      .ai-drag:active { cursor: grabbing; }
+      .admin-item.dragging { opacity: .5; border-color: var(--gold); }
+      .admin-item.drop-before { box-shadow: 0 -3px 0 var(--gold); }
+      .admin-item.drop-after { box-shadow: 0 3px 0 var(--gold); }
       /* --- Thin gold divider between sections --- */
       .gold-divider { height: 1px; max-width: 1180px; margin: 0 auto; background: linear-gradient(to right, transparent, var(--gold) 22%, var(--gold) 78%, transparent); opacity: .85; }
       .gold-divider-wrap { padding: 0 1rem; background: transparent; }
@@ -779,11 +827,11 @@
       .admin-toolbar select { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: .45rem .8rem; font: inherit; font-size: .9rem; font-weight: 700; min-height: 2.25rem; }
       .admin-table-head { display: none; }
       @media (min-width: 760px) {
-        .admin-table-head { display: grid; grid-template-columns: 64px 1fr auto auto; gap: .7rem; padding: 0 .6rem .45rem; color: var(--ink-faint); font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+        .admin-table-head { display: grid; grid-template-columns: 96px 1fr auto auto; gap: .7rem; padding: 0 .6rem .45rem; color: var(--ink-faint); font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
       }
       .settings-panel { margin-top: 0; }
       @media (prefers-reduced-motion: reduce) {
-        .hero-bg img, .hero-leaves span, .marquee-track { animation: none !important; }
+        .hero-bg img, .hero-leaves span { animation: none !important; }
         .hero-leaves { display: none; }
         .reveal.in { animation: none; }
         .card-media img { transition: none; }
@@ -1043,7 +1091,6 @@
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.4 15.2L2 22l4.9-1.6A9.9 9.9 0 1 0 12.04 2Zm0 1.8a8.1 8.1 0 1 1-4.13 15.06l-.3-.18-3.05 1 1.08-2.97-.2-.31A8.1 8.1 0 0 1 12.04 3.8Zm-3.1 3.97c-.17 0-.42.06-.64.31-.22.25-.84.83-.84 2.02 0 1.19.87 2.34.99 2.5.13.16 1.7 2.6 4.12 3.64.58.25 1.03.4 1.38.51.58.19 1.11.16 1.53.1.47-.07 1.43-.59 1.63-1.16.2-.57.2-1.05.14-1.16-.06-.1-.21-.16-.45-.28-.24-.12-1.43-.7-1.65-.79-.22-.08-.38-.12-.54.13-.16.25-.62.76-.76.92-.14.16-.28.18-.52.06-.24-.12-1.02-.38-1.95-1.2-.72-.65-1.2-1.44-1.35-1.68-.14-.25-.01-.38.11-.51.11-.11.24-.28.36-.42.12-.14.16-.25.24-.41.09-.17.04-.31-.02-.43-.06-.12-.54-1.3-.74-1.78-.19-.46-.39-.4-.54-.4h-.46Z"/></svg>
                 <span data-i18n="orderThis">Order this set on WhatsApp</span>
               </a>
-              <a class="btn btn-ghost" id="dShare" href="#" target="_blank" rel="noopener"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg><span data-i18n="shareWord">Share</span></a>
               <button class="btn btn-ghost" id="dBack" type="button" data-i18n="backBtn">Back to collection</button>
             </div>
           </div>
@@ -1052,246 +1099,270 @@
     </div>
 
     <!-- ================= ADMIN ================= -->
-    <main class="admin-wrap hidden" id="adminView">
+    <main class="admin-wrap hidden" id="adminView" dir="rtl" lang="ar">
       <div class="admin-shell">
-        <aside class="admin-sidebar" aria-label="Admin menu">
+        <aside class="admin-sidebar" aria-label="قائمة لوحة التحكم">
           <p class="admin-side-title">Rattan House</p>
-          <p class="admin-side-sub">Admin panel</p>
-          <nav class="admin-nav" aria-label="Admin sections">
-            <button type="button" data-admin-tab="dashboard" class="on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
-            <button type="button" data-admin-tab="products"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Products</button>
-            <button type="button" data-admin-tab="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.14-1.4l2-1.55-2-3.46-2.36.95A7 7 0 0 0 14.1 5.1L13.72 2.6h-3.44L9.9 5.1a7 7 0 0 0-2.4 1.44l-2.36-.95-2 3.46 2 1.55a7 7 0 0 0 0 2.8l-2 1.55 2 3.46 2.36-.95a7 7 0 0 0 2.4 1.44l.38 2.5h3.44l.38-2.5a7 7 0 0 0 2.4-1.44l2.36.95 2-3.46-2-1.55c.1-.45.14-.92.14-1.4Z"/></svg>Site Settings</button>
-            <button type="button" data-admin-tab="hero"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5.5-5.5 3 3L17 11l3 3.5"/></svg>Hero &amp; Logo</button>
+          <p class="admin-side-sub">لوحة التحكم</p>
+          <nav class="admin-nav" aria-label="أقسام اللوحة">
+            <button type="button" data-admin-tab="dashboard" class="on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>الرئيسية</button>
+            <button type="button" data-admin-tab="products"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>المنتجات</button>
+            <button type="button" data-admin-tab="settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.14-1.4l2-1.55-2-3.46-2.36.95A7 7 0 0 0 14.1 5.1L13.72 2.6h-3.44L9.9 5.1a7 7 0 0 0-2.4 1.44l-2.36-.95-2 3.46 2 1.55a7 7 0 0 0 0 2.8l-2 1.55 2 3.46 2.36-.95a7 7 0 0 0 2.4 1.44l.38 2.5h3.44l.38-2.5a7 7 0 0 0 2.4-1.44l2.36.95 2-3.46-2-1.55c.1-.45.14-.92.14-1.4Z"/></svg>إعدادات الموقع</button>
+            <button type="button" data-admin-tab="hero"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5.5-5.5 3 3L17 11l3 3.5"/></svg>الواجهة والشعار</button>
             <div class="nav-sep" aria-hidden="true"></div>
-            <button type="button" id="btnStoreSide"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 4.6 4h14.8L21 9.5M3 9.5h18M5 9.5V20h14V9.5"/></svg>View store</button>
-            <button type="button" id="btnLockSide"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Lock admin</button>
+            <button type="button" id="btnStoreSide"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 4.6 4h14.8L21 9.5M3 9.5h18M5 9.5V20h14V9.5"/></svg>عرض الموقع</button>
+            <button type="button" id="btnLockSide"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>تسجيل الخروج</button>
           </nav>
         </aside>
         <div class="admin-main">
       <div class="admin-head">
-        <h1 id="adminPageTitle">Dashboard</h1>
-        <button class="btn btn-ghost btn-sm" id="btnStore" type="button">View store</button>
-        <button class="btn btn-ghost btn-sm" id="btnLock" type="button">Lock admin</button>
-        <button class="btn btn-olive btn-sm" id="btnNewTop" type="button">+ Add product</button>
+        <h1 id="adminPageTitle">الرئيسية</h1>
+        <button class="btn btn-ghost btn-sm" id="btnStore" type="button">عرض الموقع</button>
+        <button class="btn btn-ghost btn-sm" id="btnLock" type="button">قفل اللوحة</button>
+        <button class="btn btn-olive btn-sm" id="btnNewTop" type="button">+ إضافة منتج</button>
       </div>
 
-      <section class="admin-page" data-page="dashboard" aria-label="Dashboard">
+      <section class="admin-page" data-page="dashboard" aria-label="الرئيسية">
       <div class="admin-stats">
-        <div class="stat-card"><b id="statCount">0</b><span>Products</span></div>
-        <div class="stat-card"><b id="statCats">0</b><span>Categories in use</span></div>
-        <div class="stat-card"><b id="statPhotos">0</b><span>Photos</span></div>
-        <div class="stat-card"><b id="statAvg">0</b><span>Average price (EGP)</span></div>
-        <div class="stat-card"><b id="statSource" style="font-size:1.05rem; padding-top:.35rem;">This browser</b><span>Site status</span></div>
+        <div class="stat-card"><b id="statCount">0</b><span>المنتجات</span></div>
+        <div class="stat-card"><b id="statCats">0</b><span>التصنيفات</span></div>
+        <div class="stat-card"><b id="statPhotos">0</b><span>الصور</span></div>
+        <div class="stat-card"><b id="statAvg">0</b><span>متوسط السعر (جنيه)</span></div>
+        <div class="stat-card"><b id="statSource" style="font-size:1.05rem; padding-top:.35rem;">…</b><span>حالة الموقع</span></div>
       </div>
       <div class="dash-cards">
-        <button class="dash-card" type="button" data-goto-tab="products"><span class="dc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><h3>Manage products</h3><p>Add, edit or delete sets, their prices, photos and categories.</p></button>
-        <button class="dash-card" type="button" data-goto-tab="settings"><span class="dc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span><h3>Site settings</h3><p>Section headings, about &amp; contact texts, footer and the WhatsApp number.</p></button>
-        <button class="dash-card" type="button" data-goto-tab="hero"><span class="dc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5.5-5.5 3 3L17 11l3 3.5"/></svg></span><h3>Hero &amp; logo</h3><p>The logo wording and colour, the hero photo, title and subtitle.</p></button>
+        <button class="dash-card" type="button" data-goto-tab="products"><span class="dc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><h3>إدارة المنتجات</h3><p>ضيف وعدّل واحذف الأطقم، وأسعارها وصورها وتصنيفاتها وترتيب ظهورها.</p></button>
+        <button class="dash-card" type="button" data-goto-tab="settings"><span class="dc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span><h3>إعدادات الموقع</h3><p>عناوين الأقسام ونصوص «من نحن» والتواصل والتذييل ورقم واتساب والشريط المتحرك.</p></button>
+        <button class="dash-card" type="button" data-goto-tab="hero"><span class="dc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5.5-5.5 3 3L17 11l3 3.5"/></svg></span><h3>الواجهة والشعار</h3><p>كلمات الشعار ولونه، وصورة الواجهة الرئيسية وعنوانها ونصها.</p></button>
       </div>
-      <p class="data-note">Everything you change here is saved to <strong>Supabase</strong>, so it shows to all visitors. You are signed in with <strong>Supabase Auth</strong>, and every save uses your secure sign-in session.</p>
+      <p class="data-note">أي تعديل بتعمله هنا بيتحفظ وبيظهر لكل زوار الموقع على طول.</p>
       </section>
 
-      <section class="admin-page hidden-page" data-page="products" aria-label="Products">
+      <section class="admin-page hidden-page" data-page="products" aria-label="المنتجات">
       <div class="admin-toolbar">
         <div class="search-wrap">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-          <input type="search" id="adminSearch" placeholder="Search products…" aria-label="Search products in admin" />
+          <input type="search" id="adminSearch" placeholder="ابحث عن منتج…" aria-label="البحث في المنتجات" />
         </div>
-        <select id="adminCatFilter" aria-label="Filter products by category">
-          <option value="all">All categories</option>
-          <option value="garden">Gardens &amp; villas</option>
-          <option value="balcony">Balconies</option>
-          <option value="cafe">Cafés &amp; clubs</option>
+        <select id="adminCatFilter" aria-label="تصفية المنتجات حسب التصنيف">
+          <option value="all">كل التصنيفات</option>
+          <option value="garden">حدائق وفلل</option>
+          <option value="balcony">بلكونات</option>
+          <option value="cafe">كافيهات ونوادي</option>
         </select>
-        <button class="btn btn-olive btn-sm" id="btnNewToolbar" type="button">+ Add product</button>
+        <button class="btn btn-olive btn-sm" id="btnNewToolbar" type="button">+ إضافة منتج</button>
       </div>
-      <div class="admin-table-head" aria-hidden="true"><span>Photo</span><span>Product</span><span>Categories</span><span>Price (EGP)</span></div>
+      <div class="admin-table-head" aria-hidden="true"><span></span><span>المنتج</span><span>التصنيف</span><span>السعر</span></div>
       <div class="admin-grid">
-        <section class="panel" aria-label="Product list">
-          <h2>Products</h2>
+        <section class="panel" aria-label="قائمة المنتجات">
+          <h2>قائمة المنتجات</h2>
+          <p class="hint" id="reorderHint" style="margin:-.5rem 0 .8rem; font-size:.82rem; color:var(--ink-faint); line-height:1.6;">رتّب المنتجات بسحب المقبض أو بالأسهم — الترتيب ده هو اللي بيظهر للزوار في الموقع.</p>
           <div id="adminList"></div>
         </section>
 
-        <section class="panel" aria-label="Product editor">
-          <h2 id="formTitle">Edit product</h2>
+        <section class="panel" aria-label="بيانات المنتج">
+          <h2 id="formTitle">تعديل المنتج</h2>
           <form id="productForm" novalidate>
             <div class="field">
-              <label for="fName">Product name (Arabic, as shown on the site)</label>
+              <label for="fName">اسم المنتج</label>
               <input id="fName" type="text" dir="rtl" lang="ar" required />
             </div>
             <div class="field">
-              <label for="fPrice">Price (EGP)</label>
-              <input id="fPrice" type="number" min="0" step="50" required />
+              <label for="fPrice">السعر (بالجنيه)</label>
+              <input id="fPrice" type="number" min="0" step="50" required dir="ltr" style="text-align:right;" />
             </div>
             <div class="field">
-              <label>Categories</label>
+              <label>التصنيف</label>
               <div class="toolbar-row" id="catChips">
-                <button class="chip" type="button" data-cat="garden">Gardens &amp; villas</button>
-                <button class="chip" type="button" data-cat="balcony">Balconies</button>
-                <button class="chip" type="button" data-cat="cafe">Cafés &amp; clubs</button>
+                <button class="chip" type="button" data-cat="garden">حدائق وفلل</button>
+                <button class="chip" type="button" data-cat="balcony">بلكونات</button>
+                <button class="chip" type="button" data-cat="cafe">كافيهات ونوادي</button>
               </div>
             </div>
             <div class="field">
-              <label for="fDesc">Description (Arabic)</label>
+              <label for="fDesc">الوصف</label>
               <textarea id="fDesc" rows="5" dir="rtl" lang="ar"></textarea>
             </div>
             <div class="field">
-              <label for="fPhotos">Photos — one file name or full URL per line</label>
-              <textarea id="fPhotos" rows="5" spellcheck="false" placeholder="img-18216295da8a.webp"></textarea>
-              <p class="hint">File names are loaded from the site's photo folder (the same files hosted with the Classic Furniture catalogue). Full https:// URLs work too.</p>
-              <div class="form-thumbs" id="formThumbs"></div>
+              <label>الصور</label>
+              <div class="photo-manager">
+                <div class="form-thumbs" id="formThumbs"></div>
+                <div>
+                  <button class="btn btn-olive btn-sm" id="btnPickPhotos" type="button">اختيار صور من الجهاز</button>
+                  <input type="file" id="fPhotoUpload" accept="image/*" multiple class="hidden" />
+                </div>
+                <div class="upload-bar hidden" id="uploadBar"><i></i></div>
+                <p class="upload-status" id="uploadStatus" role="status"></p>
+                <p class="hint">الصور بتتضغط تلقائياً قبل الرفع عشان الموقع يفضل سريع، وبتظهر في صفحة المنتج على طول بعد الحفظ. تقدر تشيل أي صورة بعلامة × قبل ما تحفظ.</p>
+              </div>
             </div>
             <div class="form-actions">
-              <button class="btn btn-gold btn-sm" id="btnSave" type="submit">Save product</button>
-              <button class="btn btn-ghost btn-sm" id="btnNew" type="button">New product</button>
-              <button class="btn btn-danger btn-sm" id="btnDelete" type="button">Delete</button>
+              <button class="btn btn-gold btn-sm" id="btnSave" type="submit">حفظ المنتج</button>
+              <button class="btn btn-ghost btn-sm" id="btnNew" type="button">منتج جديد</button>
+              <button class="btn btn-danger btn-sm" id="btnDelete" type="button">حذف المنتج</button>
             </div>
           </form>
 
           <div class="data-bar">
-            <button class="btn btn-olive btn-sm" id="btnExport" type="button">Export data (JSON)</button>
-            <button class="btn btn-ghost btn-sm" id="btnImport" type="button">Import data</button>
+            <button class="btn btn-olive btn-sm" id="btnExport" type="button">تصدير نسخة احتياطية</button>
+            <button class="btn btn-ghost btn-sm" id="btnImport" type="button">استيراد نسخة احتياطية</button>
             <input type="file" id="importFile" accept="application/json,.json" class="hidden" />
-            <button class="btn btn-danger btn-sm" id="btnReset" type="button">Reset to original catalogue</button>
+            <button class="btn btn-danger btn-sm" id="btnReset" type="button">استعادة الكتالوج الأصلي</button>
           </div>
           <div class="field" style="margin-top:1.2rem;">
-            <label for="waNumber">WhatsApp number for order buttons (country code + number, digits only)</label>
-            <input id="waNumber" type="text" inputmode="numeric" dir="ltr" />
-            <p class="hint">Used only inside the WhatsApp order links — it is never printed on the site.</p>
+            <label for="waNumber">رقم واتساب لأزرار الطلب (بكود الدولة، أرقام فقط)</label>
+            <input id="waNumber" type="text" inputmode="numeric" dir="ltr" style="text-align:right;" />
+            <p class="hint">بيُستخدم داخل روابط الطلب على واتساب بس، ومش بيظهر للزوار على الموقع.</p>
           </div>
-          <p class="data-note">Products are saved to the <strong>Supabase</strong> database, so every change shows to all visitors. Use <strong>Export</strong> to keep a JSON backup of the catalogue; <strong>Import</strong> and <strong>Reset</strong> replace the whole catalogue in Supabase too. If Supabase is unreachable, changes are kept in this browser only and the storefront falls back to the last saved copy.</p>
+          <p class="data-note">المنتجات بتتحفظ في قاعدة بيانات الموقع، فأي تعديل بيظهر لكل الزوار. استخدم «تصدير» عشان تحتفظ بنسخة احتياطية من الكتالوج عندك، و«استيراد» و«استعادة» بيبدّلوا الكتالوج كله. لو الاتصال مش متاح، التعديلات بتتحفظ على الجهاز ده بس لحد ما الاتصال يرجع.</p>
         </section>
       </div>
       </section>
 
       <form id="settingsForm" novalidate>
       <section class="admin-page hidden-page" data-page="settings" aria-label="Site settings">
-      <section class="panel settings-panel" aria-label="Site settings">
-        <h2>Site Settings</h2>
-        <p>Headings, section texts, footer and the WhatsApp number. Changes apply immediately and are saved to <strong>Supabase</strong>.</p>
+      <section class="panel settings-panel" aria-label="إعدادات الموقع">
+        <h2>إعدادات الموقع</h2>
+        <p>عناوين الأقسام ونصوصها والتذييل ورقم واتساب والشريط المتحرك. التعديلات بتتطبق على طول وبتتحفظ لكل الزوار.</p>
         <fieldset class="settings-group">
-            <legend>Collection section</legend>
+            <legend>قسم المجموعة</legend>
             <div class="settings-cols">
               <div class="field">
-                <label for="sColTitleEn">Heading (English)</label>
+                <label for="sColTitleEn">العنوان (بالإنجليزية)</label>
                 <input id="sColTitleEn" type="text" dir="ltr" />
               </div>
               <div class="field">
-                <label for="sColTitleAr">Heading (Arabic)</label>
+                <label for="sColTitleAr">العنوان (بالعربية)</label>
                 <input id="sColTitleAr" type="text" dir="rtl" lang="ar" />
               </div>
               <div class="field">
-                <label for="sColSubEn">Text under the heading (English)</label>
+                <label for="sColSubEn">النص اللي تحت العنوان (بالإنجليزية)</label>
                 <textarea id="sColSubEn" rows="2" dir="ltr"></textarea>
               </div>
               <div class="field">
-                <label for="sColSubAr">Text under the heading (Arabic)</label>
+                <label for="sColSubAr">النص اللي تحت العنوان (بالعربية)</label>
                 <textarea id="sColSubAr" rows="2" dir="rtl" lang="ar"></textarea>
               </div>
             </div>
           </fieldset><fieldset class="settings-group">
-            <legend>About section</legend>
+            <legend>قسم «من نحن»</legend>
             <div class="field">
-              <label for="sAboutPick">About image — choose from product photos</label>
+              <label for="sAboutPick">صورة القسم — اختر من صور المنتجات</label>
               <select id="sAboutPick"></select>
-            </div>
-            <div class="field">
-              <label for="sAboutImage">…or paste an image URL / file name</label>
-              <input id="sAboutImage" type="text" dir="ltr" spellcheck="false" placeholder="https://… or img-….webp" />
             </div>
             <div class="settings-cols">
               <div class="field">
-                <label for="sAboutTitleEn">About heading (English)</label>
+                <label for="sAboutTitleEn">عنوان القسم (بالإنجليزية)</label>
                 <input id="sAboutTitleEn" type="text" dir="ltr" />
               </div>
               <div class="field">
-                <label for="sAboutTitleAr">About heading (Arabic)</label>
+                <label for="sAboutTitleAr">عنوان القسم (بالعربية)</label>
                 <input id="sAboutTitleAr" type="text" dir="rtl" lang="ar" />
               </div>
               <div class="field">
-                <label for="sAboutP1En">About text — paragraph 1 (English)</label>
+                <label for="sAboutP1En">نص «من نحن» — الفقرة الأولى (بالإنجليزية)</label>
                 <textarea id="sAboutP1En" rows="4" dir="ltr"></textarea>
-                <p class="hint">You can use &lt;strong&gt;…&lt;/strong&gt; for bold words.</p>
               </div>
               <div class="field">
-                <label for="sAboutP1Ar">About text — paragraph 1 (Arabic)</label>
+                <label for="sAboutP1Ar">نص «من نحن» — الفقرة الأولى (بالعربية)</label>
                 <textarea id="sAboutP1Ar" rows="4" dir="rtl" lang="ar"></textarea>
               </div>
               <div class="field">
-                <label for="sAboutP2En">About text — paragraph 2 (English)</label>
+                <label for="sAboutP2En">نص «من نحن» — الفقرة الثانية (بالإنجليزية)</label>
                 <textarea id="sAboutP2En" rows="3" dir="ltr"></textarea>
               </div>
               <div class="field">
-                <label for="sAboutP2Ar">About text — paragraph 2 (Arabic)</label>
+                <label for="sAboutP2Ar">نص «من نحن» — الفقرة الثانية (بالعربية)</label>
                 <textarea id="sAboutP2Ar" rows="3" dir="rtl" lang="ar"></textarea>
               </div>
             </div>
           </fieldset><fieldset class="settings-group">
-            <legend>Order / contact section</legend>
+            <legend>قسم الطلب والتواصل</legend>
             <div class="settings-cols">
               <div class="field">
-                <label for="sContactTitleEn">Heading (English)</label>
+                <label for="sContactTitleEn">العنوان (بالإنجليزية)</label>
                 <input id="sContactTitleEn" type="text" dir="ltr" />
               </div>
               <div class="field">
-                <label for="sContactTitleAr">Heading (Arabic)</label>
+                <label for="sContactTitleAr">العنوان (بالعربية)</label>
                 <input id="sContactTitleAr" type="text" dir="rtl" lang="ar" />
               </div>
               <div class="field">
-                <label for="sContactPEn">Text (English)</label>
+                <label for="sContactPEn">النص (بالإنجليزية)</label>
                 <textarea id="sContactPEn" rows="3" dir="ltr"></textarea>
               </div>
               <div class="field">
-                <label for="sContactPAr">Text (Arabic)</label>
+                <label for="sContactPAr">النص (بالعربية)</label>
                 <textarea id="sContactPAr" rows="3" dir="rtl" lang="ar"></textarea>
               </div>
             </div>
           </fieldset><fieldset class="settings-group">
-            <legend>Footer &amp; WhatsApp</legend>
+            <legend>التذييل وواتساب</legend>
             <div class="settings-cols">
               <div class="field">
-                <label for="sFooterEn">Footer text (English)</label>
+                <label for="sFooterEn">نص التذييل (بالإنجليزية)</label>
                 <textarea id="sFooterEn" rows="2" dir="ltr"></textarea>
               </div>
               <div class="field">
-                <label for="sFooterAr">Footer text (Arabic)</label>
+                <label for="sFooterAr">نص التذييل (بالعربية)</label>
                 <textarea id="sFooterAr" rows="2" dir="rtl" lang="ar"></textarea>
               </div>
             </div>
             <div class="field">
-              <label for="sWhatsapp">WhatsApp number for order buttons (country code + number, digits only)</label>
-              <input id="sWhatsapp" type="text" inputmode="numeric" dir="ltr" />
-              <p class="hint">Used only inside the WhatsApp order links — it is never printed on the site.</p>
+              <label for="sWhatsapp">رقم واتساب لأزرار الطلب (بكود الدولة، أرقام فقط)</label>
+              <input id="sWhatsapp" type="text" inputmode="numeric" dir="ltr" style="text-align:right;" />
+              <p class="hint">بيُستخدم داخل روابط الطلب على واتساب بس، ومش بيظهر للزوار على الموقع.</p>
             </div>
           </fieldset><fieldset class="settings-group">
-            <legend>Admin password</legend>
+            <legend>الشريط المتحرك</legend>
             <div class="settings-cols">
               <div class="field">
-                <label for="sNewPass">New password</label>
+                <label for="sTickerAr">نص الشريط (بالعربية)</label>
+                <input id="sTickerAr" type="text" dir="rtl" lang="ar" />
+              </div>
+              <div class="field">
+                <label for="sTickerEn">نص الشريط (بالإنجليزية)</label>
+                <input id="sTickerEn" type="text" dir="ltr" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="sTickerSpeed">سرعة الشريط</label>
+              <select id="sTickerSpeed">
+                <option value="60">بطيئة</option>
+                <option value="36">متوسطة</option>
+                <option value="20">سريعة</option>
+              </select>
+              <p class="hint">الشريط بيظهر تحت صورة الواجهة وبيتحرك باستمرار بنفس الشكل والسرعة على الموبايل والكمبيوتر.</p>
+            </div>
+          </fieldset><fieldset class="settings-group">
+            <legend>كلمة مرور اللوحة</legend>
+            <div class="settings-cols">
+              <div class="field">
+                <label for="sNewPass">كلمة المرور الجديدة</label>
                 <input id="sNewPass" type="password" dir="ltr" autocomplete="new-password" />
               </div>
               <div class="field">
-                <label for="sNewPass2">Repeat new password</label>
+                <label for="sNewPass2">تأكيد كلمة المرور الجديدة</label>
                 <input id="sNewPass2" type="password" dir="ltr" autocomplete="new-password" />
               </div>
             </div>
             <div class="form-actions" style="margin-top:0;">
-              <button class="btn btn-ghost btn-sm" id="btnChangePass" type="button">Change password</button>
+              <button class="btn btn-ghost btn-sm" id="btnChangePass" type="button">تغيير كلمة المرور</button>
             </div>
-            <p class="data-note">The admin opens only from the direct link <strong>…?admin</strong> — there is no admin button anywhere on the public site. Sign-in uses <strong>Supabase Auth</strong> (email + password), and changing the password here updates your Supabase Auth account. The old browser-saved password is kept only as an offline fallback for when sign-in cannot be reached.</p>
+            <p class="data-note">لوحة التحكم بتفتح من رابط خاص بيك، والدخول ليها بيكون بالإيميل وكلمة المرور. تغيير كلمة المرور من هنا بيغيّرها في حساب الدخول نفسه، فهتستخدم الجديدة في أي مرة تسجل دخول بعد كده ومن أي جهاز.</p>
           </fieldset>
         <div class="form-actions">
-            <button class="btn btn-gold btn-sm" id="btnSaveSettings" type="submit">Save settings</button>
-            <button class="btn btn-danger btn-sm" id="btnResetSettings" type="button">Reset site settings</button>
+            <button class="btn btn-gold btn-sm" id="btnSaveSettings" type="submit">حفظ الإعدادات</button>
+            <button class="btn btn-danger btn-sm" id="btnResetSettings" type="button">استعادة إعدادات الموقع الأصلية</button>
           </div>
       </section>
       </section>
       <section class="admin-page hidden-page" data-page="hero" aria-label="Hero and logo">
-      <section class="panel settings-panel" aria-label="Hero and logo">
-        <h2>Hero &amp; Logo</h2>
-        <p>The logo wording and colour, plus the hero photo and its texts in both languages.</p>
+      <section class="panel settings-panel" aria-label="الواجهة والشعار">
+        <h2>الواجهة والشعار</h2>
+        <p>كلمات الشعار ولونه، وصورة الواجهة الرئيسية ونصوصها بالعربية والإنجليزية.</p>
         <fieldset class="settings-group">
-            <legend>Logo</legend>
+            <legend>الشعار</legend>
             <div class="logo-preview" aria-hidden="true" dir="ltr">
               <span class="brand-lockup brand-lockup--footer" dir="ltr">
                 <svg class="brand-leaves" viewBox="-50 -75 110 85" aria-hidden="true" focusable="false">
@@ -1304,75 +1375,70 @@
             </div>
             <div class="settings-cols">
               <div class="field">
-                <label for="sLogoTop">Logo — main word</label>
+                <label for="sLogoTop">الشعار — الكلمة الرئيسية</label>
                 <input id="sLogoTop" type="text" dir="ltr" maxlength="24" />
-                <p class="hint">The first letter is shown large, the rest beside it — e.g. “Rattan”.</p>
+                <p class="hint">الحرف الأول بيظهر كبير وباقي الكلمة جنبه — زي «Rattan».</p>
               </div>
               <div class="field">
-                <label for="sLogoBottom">Logo — second word (underneath)</label>
+                <label for="sLogoBottom">الشعار — الكلمة الثانية (تحتها)</label>
                 <input id="sLogoBottom" type="text" dir="ltr" maxlength="24" />
-                <p class="hint">Shown under the main word — e.g. “House”.</p>
+                <p class="hint">بتظهر تحت الكلمة الرئيسية — زي «House».</p>
               </div>
             </div>
             <div class="field">
-              <label>Logo colour</label>
+              <label>لون الشعار</label>
               <div class="color-row">
-                <input type="color" id="sLogoColor" value="#bf9b45" aria-label="Pick a logo colour" />
-                <button class="swatch" type="button" data-logo-color="#bf9b45" style="background:#bf9b45" aria-label="Gold"></button>
-                <button class="swatch" type="button" data-logo-color="#5e6b47" style="background:#5e6b47" aria-label="Olive"></button>
-                <button class="swatch" type="button" data-logo-color="#8a6844" style="background:#8a6844" aria-label="Wood brown"></button>
-                <button class="swatch" type="button" data-logo-color="#2d271e" style="background:#2d271e" aria-label="Dark"></button>
-                <button class="swatch" type="button" data-logo-color="#fdfcf6" style="background:#fdfcf6" aria-label="Cream white"></button>
-                <button class="btn btn-ghost btn-sm" id="btnLogoGradient" type="button">Gold gradient (original)</button>
+                <input type="color" id="sLogoColor" value="#bf9b45" aria-label="اختيار لون الشعار" />
+                <button class="swatch" type="button" data-logo-color="#bf9b45" style="background:#bf9b45" aria-label="ذهبي"></button>
+                <button class="swatch" type="button" data-logo-color="#5e6b47" style="background:#5e6b47" aria-label="زيتوني"></button>
+                <button class="swatch" type="button" data-logo-color="#8a6844" style="background:#8a6844" aria-label="بني خشبي"></button>
+                <button class="swatch" type="button" data-logo-color="#2d271e" style="background:#2d271e" aria-label="داكن"></button>
+                <button class="swatch" type="button" data-logo-color="#fdfcf6" style="background:#fdfcf6" aria-label="أبيض كريمي"></button>
+                <button class="btn btn-ghost btn-sm" id="btnLogoGradient" type="button">التدرج الذهبي (الأصلي)</button>
               </div>
-              <p class="hint">Pick any colour, or restore the original gold gradient.</p>
+              <p class="hint">اختار أي لون، أو ارجع للتدرج الذهبي الأصلي.</p>
             </div>
           </fieldset>
         <fieldset class="settings-group">
-            <legend>Hero</legend>
-            <div class="hero-pick-preview"><img id="sHeroPreview" alt="Current hero image" /></div>
+            <legend>الواجهة الرئيسية</legend>
+            <div class="hero-pick-preview"><img id="sHeroPreview" alt="صورة الواجهة الحالية" /></div>
             <div class="field">
-              <label for="sHeroPick">Hero image — choose from product photos</label>
+              <label for="sHeroPick">صورة الواجهة — اختر من صور المنتجات</label>
               <select id="sHeroPick"></select>
             </div>
             <div class="field">
-              <label for="sHeroImage">…or paste an image URL / file name</label>
-              <input id="sHeroImage" type="text" dir="ltr" spellcheck="false" placeholder="https://… or img-….webp" />
-            </div>
-            <div class="field">
-              <label for="sHeroUpload">…or upload an image from this device</label>
+              <label for="sHeroUpload">أو ارفع صورة من جهازك</label>
               <input id="sHeroUpload" type="file" accept="image/*" />
-              <p class="hint">Uploaded images are stored inside the browser data, so keep them reasonably small.</p>
+              <p class="hint">الصورة المرفوعة بتتطبق على الواجهة على طول.</p>
             </div>
             <div class="settings-cols">
               <div class="field">
-                <label for="sHeroTitleEn">Hero title (English)</label>
+                <label for="sHeroTitleEn">عنوان الواجهة (بالإنجليزية)</label>
                 <textarea id="sHeroTitleEn" rows="2" dir="ltr"></textarea>
-                <p class="hint">You can use &lt;em&gt;…&lt;/em&gt; for the gold italic part and &lt;br&gt; for a new line.</p>
               </div>
               <div class="field">
-                <label for="sHeroTitleAr">Hero title (Arabic)</label>
+                <label for="sHeroTitleAr">عنوان الواجهة (بالعربية)</label>
                 <textarea id="sHeroTitleAr" rows="2" dir="rtl" lang="ar"></textarea>
               </div>
               <div class="field">
-                <label for="sHeroLedeEn">Hero subtitle (English)</label>
+                <label for="sHeroLedeEn">النص اللي تحت العنوان (بالإنجليزية)</label>
                 <textarea id="sHeroLedeEn" rows="3" dir="ltr"></textarea>
               </div>
               <div class="field">
-                <label for="sHeroLedeAr">Hero subtitle (Arabic)</label>
+                <label for="sHeroLedeAr">النص اللي تحت العنوان (بالعربية)</label>
                 <textarea id="sHeroLedeAr" rows="3" dir="rtl" lang="ar"></textarea>
               </div>
               <div class="field">
-                <label for="sHeroBadgeEn">Hero badge (English)</label>
+                <label for="sHeroBadgeEn">شارة الواجهة (بالإنجليزية)</label>
                 <input id="sHeroBadgeEn" type="text" dir="ltr" />
               </div>
               <div class="field">
-                <label for="sHeroBadgeAr">Hero badge (Arabic)</label>
+                <label for="sHeroBadgeAr">شارة الواجهة (بالعربية)</label>
                 <input id="sHeroBadgeAr" type="text" dir="rtl" lang="ar" />
               </div>
             </div>
           </fieldset>
-      <div class="form-actions"><button class="btn btn-gold btn-sm" id="btnSaveSettingsHero" type="submit">Save settings</button></div>
+      <div class="form-actions"><button class="btn btn-gold btn-sm" id="btnSaveSettingsHero" type="submit">حفظ الإعدادات</button></div>
       </section>
       </section>
       </form>
@@ -1382,30 +1448,30 @@
 
     <!-- ================= ADMIN PASSWORD GATE ================= -->
     <div class="gate-backdrop" id="adminGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
-      <div class="gate-card">
-        <h2 id="gateTitle">Admin access</h2>
-        <p id="gateDesc">Sign in with your admin email and password to open the dashboard.</p>
-        <div class="gate-offline-badge hidden" id="gateOfflineBadge" role="status">Offline mode — Supabase sign-in could not be reached, so the password saved in this browser is used instead. Changes made offline stay in this browser only.</div>
+      <div class="gate-card" dir="rtl" lang="ar">
+        <h2 id="gateTitle">دخول لوحة التحكم</h2>
+        <p id="gateDesc">سجل دخولك بالإيميل وكلمة المرور عشان تفتح لوحة التحكم.</p>
+        <div class="gate-offline-badge hidden" id="gateOfflineBadge" role="status">وضع عدم الاتصال — تسجيل الدخول مش متاح دلوقتي، فالدخول هيكون بكلمة المرور المحفوظة على الجهاز ده. التعديلات في الوضع ده بتتحفظ على الجهاز بس.</div>
         <form id="gateForm" novalidate>
           <div class="field" id="gateEmailWrap">
-            <label for="gateEmail">Email</label>
+            <label for="gateEmail">البريد الإلكتروني</label>
             <input id="gateEmail" type="email" dir="ltr" autocomplete="username" placeholder="you@example.com" />
           </div>
           <div class="field">
-            <label for="gatePass" id="gatePassLabel">Password</label>
+            <label for="gatePass" id="gatePassLabel">كلمة المرور</label>
             <input id="gatePass" type="password" dir="ltr" autocomplete="current-password" />
           </div>
           <div class="field hidden" id="gateConfirmWrap">
-            <label for="gatePass2">Repeat the password</label>
+            <label for="gatePass2">تأكيد كلمة المرور</label>
             <input id="gatePass2" type="password" dir="ltr" autocomplete="new-password" />
           </div>
           <p class="gate-error" id="gateError" role="alert"></p>
           <div class="gate-actions">
-            <button class="btn btn-gold btn-sm" id="gateSubmit" type="submit">Sign in</button>
-            <button class="btn btn-ghost btn-sm" id="gateCancel" type="button">Back to store</button>
+            <button class="btn btn-gold btn-sm" id="gateSubmit" type="submit">دخول</button>
+            <button class="btn btn-ghost btn-sm" id="gateCancel" type="button">رجوع للموقع</button>
           </div>
         </form>
-        <p style="margin:1rem 0 0; font-size:.8rem;">Sign-in is handled by <strong>Supabase Auth</strong>: your session stays saved on this browser, and only your signed-in account can change products or settings. If sign-in cannot be reached, the gate falls back to the password saved in this browser (offline mode).</p>
+        <p style="margin:1rem 0 0; font-size:.8rem;">الدخول محمي بالإيميل وكلمة المرور، وجلستك بتفضل محفوظة على المتصفح ده عشان تدخل على طول المرة الجاية. انت الوحيد اللي يقدر يعدّل المنتجات والإعدادات.</p>
       </div>
     </div>
 
@@ -1466,7 +1532,10 @@
         contactPEn: "Tell us which set you like and where it is going — a garden, a villa, a balcony or a café — and we will confirm colours, cushions and delivery on WhatsApp.",
         contactPAr: "قولنا الطقم اللي عجبك وهيروح فين — حديقة، فيلا، بلكونة أو كافيه — وهنأكد معاك الألوان والشلت والتوصيل على واتساب.",
         footerEn: "Pure rattan furniture for gardens, villas, balconies and cafés — the outdoor collection of Classic Furniture.",
-        footerAr: "أثاث راتان بيور للحدائق والفلل والبلكونات والكافيهات — مجموعة الأثاث الخارجي من Classic Furniture."
+        footerAr: "أثاث راتان بيور للحدائق والفلل والبلكونات والكافيهات — مجموعة الأثاث الخارجي من Classic Furniture.",
+        tickerTextEn: "100% natural rattan • Delivery to every governorate • Handmade craft",
+        tickerTextAr: "راتان طبيعي 100% • توصيل لكل المحافظات • صناعة يدوية",
+        tickerSpeed: "36"
       };
       function cleanSettings(s) {
         var out = clone(DEFAULT_SETTINGS);
@@ -1532,7 +1601,7 @@
         if (!isFinite(price) || price < 0) price = 0;
         var cats = Array.isArray(p.cats) ? p.cats.filter(function (c) { return KNOWN_CATS.indexOf(c) >= 0; }) : [];
         var photos = Array.isArray(p.photos) ? p.photos.filter(function (f) { return typeof f === "string" && f.trim(); }).map(function (f) { return f.trim(); }) : [];
-        return { id: Number(p.id) || fallbackId, code: typeof p.code === "string" && p.code ? p.code : null, name: p.name.trim(), price: Math.round(price), desc: typeof p.desc === "string" ? p.desc : "", cats: cats, photos: photos };
+        return { id: Number(p.id) || fallbackId, code: typeof p.code === "string" && p.code ? p.code : null, name: p.name.trim(), price: Math.round(price), desc: typeof p.desc === "string" ? p.desc : "", cats: cats, photos: photos, ord: p.ord != null && isFinite(Number(p.ord)) ? Number(p.ord) : null };
       }
       function loadData() {
         try {
@@ -1700,8 +1769,10 @@
 
       var SB_CAT_IN = { gardens: "garden", balconies: "balcony", cafes: "cafe", garden: "garden", balcony: "balcony", cafe: "cafe" };
       var SB_CAT_OUT = { garden: "gardens", balcony: "balconies", cafe: "cafes" };
+      var sbHasSortOrder = false; /* true once a fetched product row actually carries the saved-order column */
       function sbMapProduct(row) {
         if (!row || typeof row.title !== "string" || !row.title.trim()) return null;
+        if ("sort_order" in row) sbHasSortOrder = true;
         var cats = String(row.category || "").split(",").map(function (c) { return SB_CAT_IN[c.trim()]; }).filter(function (c) { return !!c; });
         var price = Number(row.price);
         return {
@@ -1711,7 +1782,8 @@
           price: isFinite(price) && price > 0 ? Math.round(price) : 0,
           desc: typeof row.description === "string" ? row.description : "",
           cats: cats,
-          photos: Array.isArray(row.images) ? row.images.filter(function (f) { return typeof f === "string" && f.trim(); }) : []
+          photos: Array.isArray(row.images) ? row.images.filter(function (f) { return typeof f === "string" && f.trim(); }) : [],
+          ord: row.sort_order != null && isFinite(Number(row.sort_order)) ? Number(row.sort_order) : null
         };
       }
       function sbImageOut(f) {
@@ -1766,6 +1838,9 @@
           body.contact_text = s.contactPEn || "";
           body.contact_text_ar = s.contactPAr || "";
           body.footer_text_ar = s.footerAr || "";
+          body.ticker_text = s.tickerTextEn || "";
+          body.ticker_text_ar = s.tickerTextAr || "";
+          body.ticker_speed = Number(s.tickerSpeed) || 36;
         }
         return body;
       }
@@ -1804,25 +1879,34 @@
         if (typeof row.contact_text === "string" && row.contact_text.trim()) s.contactPEn = row.contact_text;
         if (typeof row.contact_text_ar === "string" && row.contact_text_ar.trim()) s.contactPAr = row.contact_text_ar;
         if (typeof row.footer_text_ar === "string" && row.footer_text_ar.trim()) s.footerAr = row.footer_text_ar;
+        /* Ticker columns — present only after their ALTER TABLE runs. */
+        if (typeof row.ticker_text === "string" && row.ticker_text.trim()) s.tickerTextEn = row.ticker_text;
+        if (typeof row.ticker_text_ar === "string" && row.ticker_text_ar.trim()) s.tickerTextAr = row.ticker_text_ar;
+        if (row.ticker_speed != null && isFinite(Number(row.ticker_speed)) && Number(row.ticker_speed) > 0) s.tickerSpeed = String(Math.round(Number(row.ticker_speed)));
       }
       function setSourceLabel(txt) { var el = document.getElementById("statSource"); if (el) el.textContent = txt; }
-
       /* Settings columns the STOREFRONT is allowed to read. The offline
          fallback password hash is not a database value at all — it lives
          only in the browser's localStorage — so no verifier is ever
          downloaded to visitors. */
-      var SB_SETTINGS_COLS = "id,logo_text,logo_color,hero_image,hero_title,hero_subtitle,about_text,footer_text,whatsapp_number,hero_title_ar,hero_subtitle_ar,hero_badge,hero_badge_ar,collection_title,collection_title_ar,collection_subtitle,collection_subtitle_ar,about_title,about_title_ar,about_text_ar,about_text2,about_text2_ar,about_image,contact_title,contact_title_ar,contact_text,contact_text_ar,footer_text_ar";
+      var SB_SETTINGS_COLS = "id,logo_text,logo_color,hero_image,hero_title,hero_subtitle,about_text,footer_text,whatsapp_number,hero_title_ar,hero_subtitle_ar,hero_badge,hero_badge_ar,collection_title,collection_title_ar,collection_subtitle,collection_subtitle_ar,about_title,about_title_ar,about_text_ar,about_text2,about_text2_ar,about_image,contact_title,contact_title_ar,contact_text,contact_text_ar,footer_text_ar,ticker_text,ticker_text_ar,ticker_speed";
+      var SB_SETTINGS_COLS_LEGACY = "id,logo_text,logo_color,hero_image,hero_title,hero_subtitle,about_text,footer_text,whatsapp_number,hero_title_ar,hero_subtitle_ar,hero_badge,hero_badge_ar,collection_title,collection_title_ar,collection_subtitle,collection_subtitle_ar,about_title,about_title_ar,about_text_ar,about_text2,about_text2_ar,about_image,contact_title,contact_title_ar,contact_text,contact_text_ar,footer_text_ar";
       function sbFetchSettingsRow() {
         /* Explicit column list ONLY — never select=* on this row, so no
            other column that may exist in the table can leak to visitors.
            If a listed column does not exist yet (ALTER TABLE pending) the
-           request fails and the page simply keeps its local copy. */
+           request fails and the page retries with the long-standing
+           column list, so the rest of the settings keep syncing; only
+           the newest fields wait for their SQL. */
+        function pick(rows) { return Array.isArray(rows) && rows.length ? rows[0] : null; }
         return sbRequest("site_settings?select=" + SB_SETTINGS_COLS + "&id=eq.1")
-          .then(function (rows) { return Array.isArray(rows) && rows.length ? rows[0] : null; })
-          .catch(function () { return null; });
+          .then(pick)
+          .catch(function () {
+            return sbRequest("site_settings?select=" + SB_SETTINGS_COLS_LEGACY + "&id=eq.1").then(pick).catch(function () { return null; });
+          });
       }
       function syncFromSupabase() {
-        setSourceLabel("Connecting…");
+        setSourceLabel("جاري الاتصال…");
         Promise.all([
           sbRequest("products?select=*&order=id.asc"),
           sbFetchSettingsRow()
@@ -1831,21 +1915,33 @@
           if (!Array.isArray(rows)) throw new Error("bad products payload");
           var products = [];
           rows.forEach(function (r) { var p = sbMapProduct(r); if (p) products.push(p); });
+          /* Custom display order: when the products table carries the
+             owner's saved order, it wins over the id order — in the
+             "All" view and inside every category alike, because the
+             storefront always renders this array order. */
+          if (sbHasSortOrder) {
+            products.sort(function (a, b) {
+              var ao = a.ord == null ? Number.MAX_SAFE_INTEGER : a.ord;
+              var bo = b.ord == null ? Number.MAX_SAFE_INTEGER : b.ord;
+              return ao - bo || a.id - b.id;
+            });
+            products.forEach(function (p, i) { p.ord = i; });
+          }
           if (products.length) DATA.products = products;
           if (settingsRow) { var keepPass = DATA.adminPass; applyRemoteSettings(settingsRow); DATA.adminPass = keepPass; /* storefront payload never carries the hash */ }
           sbReady = true;
           persistData();
           applySettings();
           renderGrid();
-          setSourceLabel("Supabase · live");
+          setSourceLabel("متصل — أحدث نسخة");
           if (!document.getElementById("adminView").classList.contains("hidden")) renderAdmin();
         }).catch(function () {
-          setSourceLabel("Offline · saved copy");
+          setSourceLabel("غير متصل — نسخة محفوظة على الجهاز");
         });
       }
 
       function sbSaveProduct(p, isNew) {
-        if (!sbReady) { toast("Offline — product kept in this browser only."); return; }
+        if (!sbReady) { toast("مفيش اتصال — المنتج اتحفظ على الجهاز ده بس."); return; }
         if (isNew) {
           sbRequest("products", { method: "POST", prefer: "return=representation", auth: true, body: sbProductBody(p) }).then(function (rows) {
             var row = rows && rows[0];
@@ -1859,17 +1955,33 @@
             renderAdmin();
             loadForm(p);
             renderGrid();
-          }).catch(function () { toast("Couldn't reach Supabase — product kept in this browser only."); });
+          }).catch(function () { toast("مفيش اتصال — المنتج اتحفظ على الجهاز ده بس."); });
         } else {
           sbRequest("products?id=eq." + p.id, { method: "PATCH", prefer: "return=minimal", auth: true, body: sbProductBody(p) })
-            .then(function () { toast("Saved to Supabase — live for all visitors."); })
-            .catch(function () { toast("Couldn't sync to Supabase — change kept in this browser only."); });
+            .then(function () { toast("تم الحفظ — ظاهر لكل الزوار دلوقتي."); })
+            .catch(function () { toast("مفيش اتصال — التعديل اتحفظ على الجهاز ده بس."); });
         }
       }
       function sbDeleteProduct(id) {
-        if (!sbReady) { toast("Offline — delete kept in this browser only."); return; }
+        if (!sbReady) { toast("مفيش اتصال — الحذف اتحفظ على الجهاز ده بس."); return; }
         sbRequest("products?id=eq." + id, { method: "DELETE", prefer: "return=minimal", auth: true })
-          .catch(function () { toast("Couldn't delete on Supabase — it may reappear on reload."); });
+          .catch(function () { toast("الحذف ما وصلش للموقع — ممكن المنتج يظهر تاني عند تحديث الصفحة."); });
+      }
+      /* Persist the owner's custom product order. Every product's
+         position in DATA.products becomes its saved order value, so
+         the storefront (which always renders the array order) shows
+         exactly this arrangement in "All" and in each category.
+         Runs only when the table actually carries the order column;
+         until then the order still lives in this browser's copy. */
+      var sbOrderTimer = null;
+      function sbSaveOrder() {
+        if (!sbReady || !sbHasSortOrder) return;
+        clearTimeout(sbOrderTimer);
+        sbOrderTimer = setTimeout(function () {
+          DATA.products.forEach(function (p, i) {
+            sbRequest("products?id=eq." + p.id, { method: "PATCH", prefer: "return=minimal", auth: true, body: { sort_order: i } }).catch(function () {});
+          });
+        }, 500);
       }
       var sbSettingsTimer = null;
       function pushSbSettings() {
@@ -1881,7 +1993,7 @@
                retry with the legacy columns so English settings still sync. */
             return sbRequest("site_settings?id=eq.1", { method: "PATCH", prefer: "return=minimal", auth: true, body: sbSettingsBody(false) });
           })
-          .catch(function () { toast("Couldn't sync settings to Supabase — kept in this browser only."); });
+          .catch(function () { toast("الإعدادات ما اتحفظتش على الموقع — محفوظة على الجهاز ده بس."); });
       }
       function scheduleSbSettings() {
         if (!sbReady) return;
@@ -1895,7 +2007,7 @@
          Supabase Auth; the hash only gates the dashboard locally when
          Auth cannot be reached. */
       function sbReplaceAll() {
-        if (!sbReady) { toast("Offline — catalogue replaced in this browser only."); return; }
+        if (!sbReady) { toast("مفيش اتصال — الكتالوج اتبدّل على الجهاز ده بس."); return; }
         var bodies = DATA.products.map(sbProductBody);
         sbRequest("products", { method: "POST", prefer: "return=representation", auth: true, body: bodies }).then(function (rows) {
           if (!Array.isArray(rows) || !rows.length) return;
@@ -1908,7 +2020,7 @@
           renderAdmin();
           renderGrid();
           return sbRequest("products?id=not.in.(" + keep.join(",") + ")", { method: "DELETE", prefer: "return=minimal", auth: true });
-        }).catch(function () { toast("Couldn't sync the full catalogue to Supabase."); });
+        }).catch(function () { toast("الكتالوج الجديد ما وصلش للموقع بالكامل."); });
       }
 
       function photoSrc(f) {
@@ -2031,13 +2143,6 @@
       function waLink(msg) { return "https://wa.me/" + DATA.whatsapp + "?text=" + encodeURIComponent(msg); }
       function catLabel(c) { return c === "garden" ? t("chipGarden") : c === "balcony" ? t("chipBalcony") : t("chipCafe"); }
 
-      function shareLink(p) {
-        var link = "";
-        try { link = location.origin + location.pathname + "#product-" + p.id; } catch (e) {}
-        var msg = t("shareMsg")(p) + (link ? "\n" + link : "");
-        return "https://wa.me/?text=" + encodeURIComponent(msg);
-      }
-      var SHARE_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg>';
       var WA_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.4 15.2L2 22l4.9-1.6A9.9 9.9 0 1 0 12.04 2Zm0 1.8a8.1 8.1 0 1 1-4.13 15.06l-.3-.18-3.05 1 1.08-2.97-.2-.31A8.1 8.1 0 0 1 12.04 3.8Zm-3.1 3.97c-.17 0-.42.06-.64.31-.22.25-.84.83-.84 2.02 0 1.19.87 2.34.99 2.5.13.16 1.7 2.6 4.12 3.64.58.25 1.03.4 1.38.51.58.19 1.11.16 1.53.1.47-.07 1.43-.59 1.63-1.16.2-.57.2-1.05.14-1.16-.06-.1-.21-.16-.45-.28-.24-.12-1.43-.7-1.65-.79-.22-.08-.38-.12-.54.13-.16.25-.62.76-.76.92-.14.16-.28.18-.52.06-.24-.12-1.02-.38-1.95-1.2-.72-.65-1.2-1.44-1.35-1.68-.14-.25-.01-.38.11-.51.11-.11.24-.28.36-.42.12-.14.16-.25.24-.41.09-.17.04-.31-.02-.43-.06-.12-.54-1.3-.74-1.78-.19-.46-.39-.4-.54-.4h-.46Z"/></svg>';
       var CAM_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
@@ -2080,7 +2185,6 @@
                 '<span class="card-actions">' +
                   '<button class="details-btn" type="button" data-open="' + p.id + '">' + t("detailsWord") + "</button>" +
                   '<a class="icon-btn wa" href="' + waLink(t("orderMsg")(p)) + '" target="_blank" rel="noopener" aria-label="WhatsApp — ' + esc(p.name) + '">' + WA_ICON + "</a>" +
-                  '<a class="icon-btn share" href="' + shareLink(p) + '" target="_blank" rel="noopener" aria-label="' + esc(t("shareWord")) + ' — ' + esc(p.name) + '">' + SHARE_ICON + "</a>" +
                 "</span>" +
               "</div>" +
             "</div></article>";
@@ -2108,8 +2212,6 @@
         document.getElementById("dDesc").textContent = p.desc;
         document.getElementById("dCats").innerHTML = p.cats.map(function (c) { return '<span class="tag">' + esc(catLabel(c)) + "</span>"; }).join("");
         document.getElementById("dOrder").href = waLink(t("orderMsg")(p));
-        var dShare = document.getElementById("dShare");
-        if (dShare) dShare.href = shareLink(p);
         renderGallery(false);
         document.getElementById("detailModal").classList.add("open");
         document.body.style.overflow = "hidden";
@@ -2242,8 +2344,6 @@
         updateGeneralWa();
         if (detail.product) {
           document.getElementById("dOrder").href = waLink(t("orderMsg")(detail.product));
-          var dShare2 = document.getElementById("dShare");
-          if (dShare2) dShare2.href = shareLink(detail.product);
           document.getElementById("dCats").innerHTML = detail.product.cats.map(function (c) { return '<span class="tag">' + esc(catLabel(c)) + "</span>"; }).join("");
         }
       }
@@ -2302,18 +2402,29 @@
           if (adminQuery && (p.name + " " + p.desc).toLowerCase().indexOf(adminQuery) < 0) return false;
           return true;
         });
+        var hint = document.getElementById("reorderHint");
+        if (hint) hint.style.display = adminQuery ? "none" : "";
         if (!DATA.products.length) {
-          list.innerHTML = '<p style="color:var(--ink-soft); margin:.4rem 0;">No products yet. Add the first one with the form.</p>';
+          list.innerHTML = '<p style="color:var(--ink-soft); margin:.4rem 0;">لا توجد منتجات بعد — ضيف أول منتج من النموذج.</p>';
         } else if (!adminShown.length) {
-          list.innerHTML = '<p style="color:var(--ink-soft); margin:.4rem 0;">No products match the search / filter.</p>';
+          list.innerHTML = '<p style="color:var(--ink-soft); margin:.4rem 0;">لا توجد منتجات مطابقة للبحث أو التصنيف.</p>';
         } else {
-          list.innerHTML = adminShown.map(function (p) {
+          var canReorder = !adminQuery;
+          list.innerHTML = adminShown.map(function (p, vi) {
             var cover = p.photos.length ? photoSrc(p.photos[0]) : "";
-            return '<button type="button" class="admin-item' + (p.id === editingId ? " on" : "") + '" data-edit="' + p.id + '">' +
+            var cats = p.cats.map(function (c) { return c === "garden" ? "حدائق وفلل" : c === "balcony" ? "بلكونات" : "كافيهات ونوادي"; }).join(" · ");
+            return '<div class="admin-item' + (p.id === editingId ? " on" : "") + '" data-item="' + p.id + '">' +
+              (canReorder ? '<button type="button" class="ai-drag" data-drag="' + p.id + '" aria-label="اسحب لتغيير ترتيب المنتج" title="اسحب لتغيير الترتيب"><svg width="14" height="22" viewBox="0 0 14 22" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.7"/><circle cx="10" cy="4" r="1.7"/><circle cx="4" cy="11" r="1.7"/><circle cx="10" cy="11" r="1.7"/><circle cx="4" cy="18" r="1.7"/><circle cx="10" cy="18" r="1.7"/></svg></button>' : "") +
+              '<button type="button" class="ai-main" data-edit="' + p.id + '">' +
               (cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy" />' : "") +
               '<span class="ai-name" dir="rtl" lang="ar">' + esc(p.name) + "</span>" +
-              '<span style="font-size:.78rem; color:var(--ink-faint); font-weight:700;">' + esc(p.cats.map(function (c) { return c === "garden" ? "Gardens" : c === "balcony" ? "Balconies" : "Cafés"; }).join(" · ")) + "</span>" +
-              '<span class="ai-price">' + fmt(p.price) + "</span></button>";
+              '<span style="font-size:.78rem; color:var(--ink-faint); font-weight:700;">' + esc(cats) + "</span>" +
+              '<span class="ai-price">' + fmt(p.price) + "</span></button>" +
+              (canReorder ? '<span class="ai-order">' +
+                '<button type="button" data-move="-1" data-id="' + p.id + '" aria-label="نقل المنتج لأعلى"' + (vi === 0 ? " disabled" : "") + '><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>' +
+                '<button type="button" data-move="1" data-id="' + p.id + '" aria-label="نقل المنتج لأسفل"' + (vi === adminShown.length - 1 ? " disabled" : "") + '><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>' +
+              "</span>" : "") +
+            "</div>";
           }).join("");
         }
         syncCatChips();
@@ -2321,39 +2432,86 @@
         fillSettingsForm();
       }
 
+      /* ---------------- Product reordering ----------------
+         The visible list (the chosen category, or everything on
+         "All") is rearranged and written back into the master array
+         at the very positions those products occupied, so products
+         outside the category keep their places and every storefront
+         view stays consistent. The master array order IS the
+         storefront order (default sort), and each position is saved
+         as the product's order value. */
+      function adminViewProducts() {
+        return DATA.products.filter(function (p) { return adminCat === "all" || p.cats.indexOf(adminCat) >= 0; });
+      }
+      function applyViewOrder(view) {
+        var pos = 0;
+        DATA.products = DATA.products.map(function (p) {
+          return (adminCat === "all" || p.cats.indexOf(adminCat) >= 0) ? view[pos++] : p;
+        });
+        DATA.products.forEach(function (p, i) { p.ord = i; });
+        persistData();
+        renderAdmin();
+        renderGrid();
+        sbSaveOrder();
+      }
+      function moveProduct(id, dir) {
+        var view = adminViewProducts();
+        var i = -1;
+        view.forEach(function (p, ix) { if (p.id === id) i = ix; });
+        var j = i + dir;
+        if (i < 0 || j < 0 || j >= view.length) return;
+        var tmp = view[i]; view[i] = view[j]; view[j] = tmp;
+        applyViewOrder(view);
+      }
+      function moveProductBefore(id, targetId, before) {
+        if (id === targetId) return;
+        var view = adminViewProducts();
+        var from = -1;
+        view.forEach(function (p, ix) { if (p.id === id) from = ix; });
+        if (from < 0) return;
+        var item = view.splice(from, 1)[0];
+        var t = -1;
+        view.forEach(function (p, ix) { if (p.id === targetId) t = ix; });
+        if (t < 0) { view.splice(from, 0, item); return; }
+        view.splice(before ? t : t + 1, 0, item);
+        applyViewOrder(view);
+      }
+
       function syncCatChips() {
         document.querySelectorAll("#catChips .chip").forEach(function (ch) {
           ch.classList.toggle("on", formCats.has(ch.getAttribute("data-cat")));
         });
       }
-      function formPhotos() {
-        return document.getElementById("fPhotos").value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
-      }
+      /* The editor's photo list lives only in this array (rendered as
+         thumbnails) — links and file names are never shown in the form. */
+      var formPhotoList = [];
+      function formPhotos() { return formPhotoList.slice(); }
       function renderFormThumbs() {
-        document.getElementById("formThumbs").innerHTML = formPhotos().map(function (f) {
-          return '<img src="' + esc(photoSrc(f)) + '" alt="" loading="lazy" />';
+        document.getElementById("formThumbs").innerHTML = formPhotos().map(function (f, i) {
+          return '<span class="thumb-wrap"><img src="' + esc(photoSrc(f)) + '" alt="" loading="lazy" />' +
+            '<button type="button" class="thumb-x" data-remove-photo="' + i + '" aria-label="حذف هذه الصورة">×</button></span>';
         }).join("");
       }
       function loadForm(p) {
         deleteArmed = false;
         var del = document.getElementById("btnDelete");
-        del.classList.remove("confirm"); del.textContent = "Delete";
+        del.classList.remove("confirm"); del.textContent = "حذف المنتج";
         if (p) {
           editingId = p.id;
-          document.getElementById("formTitle").textContent = "Edit product — " + (p.code || ("RH-" + p.id));
+          document.getElementById("formTitle").textContent = "تعديل المنتج";
           document.getElementById("fName").value = p.name;
           document.getElementById("fPrice").value = p.price;
           document.getElementById("fDesc").value = p.desc;
-          document.getElementById("fPhotos").value = p.photos.join("\n");
+          formPhotoList = p.photos.slice();
           formCats = new Set(p.cats);
           del.style.display = "";
         } else {
           editingId = null;
-          document.getElementById("formTitle").textContent = "Add a new product";
+          document.getElementById("formTitle").textContent = "إضافة منتج جديد";
           document.getElementById("fName").value = "";
           document.getElementById("fPrice").value = "";
           document.getElementById("fDesc").value = "";
-          document.getElementById("fPhotos").value = "";
+          formPhotoList = [];
           formCats = new Set();
           del.style.display = "none";
         }
@@ -2364,9 +2522,9 @@
         var name = document.getElementById("fName").value.trim();
         var price = Number(document.getElementById("fPrice").value);
         var photos = formPhotos();
-        if (!name) { toast("Please enter the product name."); document.getElementById("fName").focus(); return; }
-        if (!isFinite(price) || price < 0) { toast("Please enter a valid price."); document.getElementById("fPrice").focus(); return; }
-        if (!photos.length) { toast("Add at least one photo (file name or URL)."); document.getElementById("fPhotos").focus(); return; }
+        if (!name) { toast("اكتب اسم المنتج."); document.getElementById("fName").focus(); return; }
+        if (!isFinite(price) || price < 0) { toast("اكتب سعراً صحيحاً."); document.getElementById("fPrice").focus(); return; }
+        if (!photos.length) { toast("ضيف صورة واحدة على الأقل للمنتج."); document.getElementById("btnPickPhotos").focus(); return; }
         var wasEditing = !!editingId;
         var record = {
           id: editingId || 0,
@@ -2378,12 +2536,12 @@
         if (editingId) {
           DATA.products.forEach(function (p) { if (p.id === editingId) record.code = p.code; });
           DATA.products = DATA.products.map(function (p) { return p.id === editingId ? record : p; });
-          toast("Product saved.");
+          toast("تم حفظ المنتج.");
         } else {
           record.id = DATA.products.reduce(function (m, p) { return Math.max(m, p.id); }, 0) + 1;
           DATA.products.push(record);
           editingId = record.id;
-          toast("Product added to the store.");
+          toast("تمت إضافة المنتج للموقع.");
         }
         persistData();
         renderAdmin();
@@ -2393,11 +2551,11 @@
       }
 
       /* ---------------- Site settings ---------------- */
-      var TEXT_KEYS = ["heroTitle", "heroLede", "heroBadge", "colTitle", "colSub", "aboutTitle", "aboutP1", "aboutP2", "contactTitle", "contactP", "footerP"];
+      var TEXT_KEYS = ["heroTitle", "heroLede", "heroBadge", "colTitle", "colSub", "aboutTitle", "aboutP1", "aboutP2", "contactTitle", "contactP", "footerP", "marqueeText"];
       var TEXT_DEFAULTS = { en: {}, ar: {} };
       TEXT_KEYS.forEach(function (k) { TEXT_DEFAULTS.en[k] = I18N.en[k]; TEXT_DEFAULTS.ar[k] = I18N.ar[k]; });
-      var TEXT_MAP = [["heroTitleEn", "heroTitle"], ["heroLedeEn", "heroLede"], ["heroBadgeEn", "heroBadge"], ["colTitleEn", "colTitle"], ["colSubEn", "colSub"], ["aboutTitleEn", "aboutTitle"], ["aboutP1En", "aboutP1"], ["aboutP2En", "aboutP2"], ["contactTitleEn", "contactTitle"], ["contactPEn", "contactP"], ["footerEn", "footerP"]];
-      var SETTING_FIELDS = [["sLogoTop", "logoTop"], ["sLogoBottom", "logoBottom"], ["sHeroImage", "heroImage"], ["sAboutImage", "aboutImage"], ["sHeroTitleEn", "heroTitleEn"], ["sHeroTitleAr", "heroTitleAr"], ["sHeroLedeEn", "heroLedeEn"], ["sHeroLedeAr", "heroLedeAr"], ["sHeroBadgeEn", "heroBadgeEn"], ["sHeroBadgeAr", "heroBadgeAr"], ["sColTitleEn", "colTitleEn"], ["sColTitleAr", "colTitleAr"], ["sColSubEn", "colSubEn"], ["sColSubAr", "colSubAr"], ["sAboutTitleEn", "aboutTitleEn"], ["sAboutTitleAr", "aboutTitleAr"], ["sAboutP1En", "aboutP1En"], ["sAboutP1Ar", "aboutP1Ar"], ["sAboutP2En", "aboutP2En"], ["sAboutP2Ar", "aboutP2Ar"], ["sContactTitleEn", "contactTitleEn"], ["sContactTitleAr", "contactTitleAr"], ["sContactPEn", "contactPEn"], ["sContactPAr", "contactPAr"], ["sFooterEn", "footerEn"], ["sFooterAr", "footerAr"]];
+      var TEXT_MAP = [["heroTitleEn", "heroTitle"], ["heroLedeEn", "heroLede"], ["heroBadgeEn", "heroBadge"], ["colTitleEn", "colTitle"], ["colSubEn", "colSub"], ["aboutTitleEn", "aboutTitle"], ["aboutP1En", "aboutP1"], ["aboutP2En", "aboutP2"], ["contactTitleEn", "contactTitle"], ["contactPEn", "contactP"], ["footerEn", "footerP"], ["tickerTextEn", "marqueeText"]];
+      var SETTING_FIELDS = [["sLogoTop", "logoTop"], ["sLogoBottom", "logoBottom"], ["sHeroImage", "heroImage"], ["sAboutImage", "aboutImage"], ["sHeroTitleEn", "heroTitleEn"], ["sHeroTitleAr", "heroTitleAr"], ["sHeroLedeEn", "heroLedeEn"], ["sHeroLedeAr", "heroLedeAr"], ["sHeroBadgeEn", "heroBadgeEn"], ["sHeroBadgeAr", "heroBadgeAr"], ["sColTitleEn", "colTitleEn"], ["sColTitleAr", "colTitleAr"], ["sColSubEn", "colSubEn"], ["sColSubAr", "colSubAr"], ["sAboutTitleEn", "aboutTitleEn"], ["sAboutTitleAr", "aboutTitleAr"], ["sAboutP1En", "aboutP1En"], ["sAboutP1Ar", "aboutP1Ar"], ["sAboutP2En", "aboutP2En"], ["sAboutP2Ar", "aboutP2Ar"], ["sContactTitleEn", "contactTitleEn"], ["sContactTitleAr", "contactTitleAr"], ["sContactPEn", "contactPEn"], ["sContactPAr", "contactPAr"], ["sFooterEn", "footerEn"], ["sFooterAr", "footerAr"], ["sTickerEn", "tickerTextEn"], ["sTickerAr", "tickerTextAr"], ["sTickerSpeed", "tickerSpeed"]];
 
       function applyLogoColor(color) {
         var solid = /^#[0-9a-fA-F]{6}$/.test(color || "");
@@ -2425,6 +2583,10 @@
           I18N.en[m[1]] = s[m[0]] || TEXT_DEFAULTS.en[m[1]];
           I18N.ar[m[1]] = s[m[0].replace(/En$/, "Ar")] || TEXT_DEFAULTS.ar[m[1]];
         });
+        /* Ticker speed from the admin setting (seconds per full loop). */
+        var tickerSecs = parseInt(s.tickerSpeed, 10);
+        if (!isFinite(tickerSecs) || tickerSecs <= 0) tickerSecs = 36;
+        document.querySelectorAll(".marquee-track").forEach(function (tr) { tr.style.setProperty("--ticker-dur", tickerSecs + "s"); });
         var top = s.logoTop || "Rattan";
         var fullName = (top + " " + (s.logoBottom || "")).trim();
         document.querySelectorAll(".brand-big").forEach(function (el) { el.textContent = top.charAt(0) || "R"; });
@@ -2442,10 +2604,10 @@
       }
 
       function fillPhotoPickers() {
-        var opts = ['<option value="">— Choose a product photo —</option>'];
+        var opts = ['<option value="">— اختر صورة من صور المنتجات —</option>'];
         DATA.products.forEach(function (p) {
           p.photos.forEach(function (f, i) {
-            opts.push('<option value="' + esc(f) + '">' + esc(p.name) + " — photo " + (i + 1) + "</option>");
+            opts.push('<option value="' + esc(f) + '">' + esc(p.name) + " — صورة " + (i + 1) + "</option>");
           });
         });
         [["sHeroPick", "heroImage"], ["sAboutPick", "aboutImage"]].forEach(function (pair) {
@@ -2468,7 +2630,7 @@
           if (!el) return;
           if ((pair[1] === "heroImage" || pair[1] === "aboutImage") && String(s[pair[1]] || "").indexOf("data:") === 0) {
             el.value = "";
-            el.placeholder = "Uploaded image stored in this browser — paste a URL to replace it";
+            el.placeholder = "";
           } else {
             el.value = s[pair[1]] || "";
           }
@@ -2502,7 +2664,7 @@
         scheduleSbSettings();
         var prev = document.getElementById("sHeroPreview");
         if (prev && s.heroImage) prev.src = photoSrc(s.heroImage);
-        if (!quiet) toast("Site settings saved — live on the storefront.");
+        if (!quiet) toast("تم حفظ الإعدادات — ظاهرة على الموقع دلوقتي.");
       }
 
       /* ---------------- Admin access (hidden link + Supabase Auth) ---------------- */
@@ -2517,8 +2679,8 @@
            straight away — refresh and repeat visits stay signed in. */
         if (authSessionValid()) { showAdmin(); return; }
         if (authSession && authSession.refresh_token) {
-          document.getElementById("gateTitle").textContent = "Admin access";
-          document.getElementById("gateDesc").textContent = "Restoring your sign-in…";
+          document.getElementById("gateTitle").textContent = "دخول لوحة التحكم";
+          document.getElementById("gateDesc").textContent = "جاري استعادة تسجيل دخولك…";
           document.getElementById("gateError").textContent = "";
           document.getElementById("gateOfflineBadge").classList.add("hidden");
           document.getElementById("gateEmailWrap").classList.remove("hidden");
@@ -2536,11 +2698,11 @@
         gateOffline = false;
         document.getElementById("gateOfflineBadge").classList.add("hidden");
         document.getElementById("gateEmailWrap").classList.remove("hidden");
-        document.getElementById("gateTitle").textContent = "Admin access";
-        document.getElementById("gateDesc").textContent = "Sign in with your admin email and password to open the dashboard.";
-        document.getElementById("gatePassLabel").textContent = "Password";
+        document.getElementById("gateTitle").textContent = "دخول لوحة التحكم";
+        document.getElementById("gateDesc").textContent = "سجل دخولك بالإيميل وكلمة المرور عشان تفتح لوحة التحكم.";
+        document.getElementById("gatePassLabel").textContent = "كلمة المرور";
         var btn = document.getElementById("gateSubmit");
-        btn.textContent = "Sign in"; btn.disabled = false;
+        btn.textContent = "دخول"; btn.disabled = false;
         document.getElementById("gateConfirmWrap").classList.add("hidden");
         document.getElementById("gateError").textContent = "";
         var emailEl = document.getElementById("gateEmail");
@@ -2563,13 +2725,13 @@
         document.getElementById("gateOfflineBadge").classList.remove("hidden");
         document.getElementById("gateEmailWrap").classList.add("hidden");
         var setup = !DATA.adminPass;
-        document.getElementById("gateTitle").textContent = setup ? "Set up offline access" : "Admin access — offline";
+        document.getElementById("gateTitle").textContent = setup ? "إعداد الدخول بدون اتصال" : "دخول لوحة التحكم — بدون اتصال";
         document.getElementById("gateDesc").textContent = setup
-          ? "No offline password is saved in this browser yet. Choose one to open the dashboard while offline — your real sign-in stays your Supabase Auth email and password."
-          : "Enter the offline password saved in this browser to open the dashboard.";
-        document.getElementById("gatePassLabel").textContent = setup ? "Choose an offline password" : "Offline password";
+          ? "لا توجد كلمة مرور محفوظة على الجهاز ده لسه. اختار واحدة عشان تفتح اللوحة وانت بدون اتصال — ودخولك الأساسي هيفضل بالإيميل وكلمة المرور."
+          : "اكتب كلمة المرور المحفوظة على الجهاز ده عشان تفتح اللوحة.";
+        document.getElementById("gatePassLabel").textContent = setup ? "اختار كلمة مرور للدخول بدون اتصال" : "كلمة مرور الجهاز";
         var btn = document.getElementById("gateSubmit");
-        btn.textContent = setup ? "Create offline password & unlock" : "Unlock (offline)"; btn.disabled = false;
+        btn.textContent = setup ? "إنشاء كلمة المرور والدخول" : "دخول (بدون اتصال)"; btn.disabled = false;
         document.getElementById("gateConfirmWrap").classList.toggle("hidden", !setup);
         document.getElementById("gateError").textContent = reason || "";
         document.getElementById("gatePass").value = "";
@@ -2580,13 +2742,13 @@
       function closeGate() { document.getElementById("adminGate").classList.remove("open"); }
 
       /* ---------------- Admin tabs ---------------- */
-      var ADMIN_TAB_TITLES = { dashboard: "Dashboard", products: "Products", settings: "Site Settings", hero: "Hero & Logo" };
+      var ADMIN_TAB_TITLES = { dashboard: "الرئيسية", products: "المنتجات", settings: "إعدادات الموقع", hero: "الواجهة والشعار" };
       function setAdminTab(tab) {
         adminTab = tab;
         document.querySelectorAll("[data-admin-tab]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-admin-tab") === tab); });
         document.querySelectorAll(".admin-page[data-page]").forEach(function (pg) { pg.classList.toggle("hidden-page", pg.getAttribute("data-page") !== tab); });
         var title = document.getElementById("adminPageTitle");
-        if (title) title.textContent = ADMIN_TAB_TITLES[tab] || "Dashboard";
+        if (title) title.textContent = ADMIN_TAB_TITLES[tab] || "الرئيسية";
       }
       document.querySelectorAll("[data-admin-tab]").forEach(function (b) {
         b.addEventListener("click", function () { setAdminTab(b.getAttribute("data-admin-tab")); });
@@ -2617,6 +2779,14 @@
       function observeReveals(root) {
         (root || document).querySelectorAll(".reveal:not(.in)").forEach(function (el) {
           if (revealIO) revealIO.observe(el); else el.classList.add("in");
+        });
+      }
+      /* Synchronous reveal for anything already on screen — the first
+         screen never waits on the observer. */
+      function revealInView() {
+        document.querySelectorAll(".reveal:not(.in)").forEach(function (el) {
+          var r = el.getBoundingClientRect();
+          if (r.top < window.innerHeight + 120 && r.bottom > -120) el.classList.add("in");
         });
       }
 
@@ -2770,26 +2940,26 @@
         if (!gateOffline) {
           /* Primary path: real Supabase Auth sign-in (email + password). */
           var email = document.getElementById("gateEmail").value.trim();
-          if (!email || email.indexOf("@") < 0) { errEl.textContent = "Please enter your admin email."; document.getElementById("gateEmail").focus(); return; }
-          if (!v) { errEl.textContent = "Please enter your password."; document.getElementById("gatePass").focus(); return; }
+          if (!email || email.indexOf("@") < 0) { errEl.textContent = "اكتب الإيميل بتاعك."; document.getElementById("gateEmail").focus(); return; }
+          if (!v) { errEl.textContent = "اكتب كلمة المرور."; document.getElementById("gatePass").focus(); return; }
           var sBtn = document.getElementById("gateSubmit");
-          sBtn.disabled = true; sBtn.textContent = "Signing in…";
+          sBtn.disabled = true; sBtn.textContent = "جاري الدخول…";
           errEl.textContent = "";
           authSignIn(email, v).then(function (session) {
             saveAuthSession(session);
             offlineUnlocked = false;
             try { localStorage.setItem(AUTH_EMAIL_KEY, email); sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (err) {}
-            sBtn.disabled = false; sBtn.textContent = "Sign in";
+            sBtn.disabled = false; sBtn.textContent = "دخول";
             closeGate();
             showAdmin();
-            toast("Welcome back — signed in as " + (session.user.email || email) + ".");
+            toast("أهلاً بيك — تم تسجيل الدخول.");
           }, function (err) {
-            sBtn.disabled = false; sBtn.textContent = "Sign in";
+            sBtn.disabled = false; sBtn.textContent = "دخول";
             if (err && err.offline) {
               /* Auth unreachable (network error): offer the offline fallback, clearly labelled. */
-              showGateOfflineForm("Could not reach Supabase sign-in — check your connection, or continue in offline mode below.");
+              showGateOfflineForm("تعذّر الوصول لخدمة تسجيل الدخول — تأكد من اتصالك، أو كمّل في وضع عدم الاتصال تحت.");
             } else {
-              errEl.textContent = /invalid/i.test(err && err.message ? err.message : "") ? "Wrong email or password — please try again." : ((err && err.message) || "Sign-in failed — please try again.");
+              errEl.textContent = /invalid/i.test(err && err.message ? err.message : "") ? "الإيميل أو كلمة المرور غلط — حاول تاني." : "تعذّر تسجيل الدخول — حاول تاني.";
               document.getElementById("gatePass").select();
             }
           });
@@ -2800,19 +2970,19 @@
           /* First run on this browser: the owner creates the password here.
              Nothing credential-like ships in the page source. */
           var v2 = document.getElementById("gatePass2").value;
-          if (!v || v.length < 6) { errEl.textContent = "Password must be at least 6 characters."; return; }
-          if (v !== v2) { errEl.textContent = "The two passwords do not match."; return; }
+          if (!v || v.length < 6) { errEl.textContent = "كلمة المرور لازم تكون ٦ حروف على الأقل."; return; }
+          if (v !== v2) { errEl.textContent = "كلمتا المرور مش متطابقتين."; return; }
           DATA.adminPass = hashPass(v);
           if (!persistData()) {
             DATA.adminPass = "";
-            errEl.textContent = "Could not save the password in this browser (storage is blocked or full). Free up space or allow site data, then try again.";
+            errEl.textContent = "تعذّر حفظ كلمة المرور على المتصفح ده (المساحة ممتلئة أو بيانات الموقع محظورة). فرّغ مساحة أو اسمح ببيانات الموقع وجرّب تاني.";
             return;
           }
           offlineUnlocked = true;
           try { sessionStorage.setItem(ADMIN_SESSION_KEY, "1"); } catch (err) {}
           closeGate();
           showAdmin();
-          toast("Offline mode — offline password created in this browser. Your real sign-in is still your Supabase Auth email and password.");
+          toast("وضع عدم الاتصال — اتعملت كلمة مرور الجهاز. دخولك الأساسي هيفضل بالإيميل وكلمة المرور.");
           return;
         }
         if (hashPass(v) === DATA.adminPass) {
@@ -2820,9 +2990,9 @@
           try { sessionStorage.setItem(ADMIN_SESSION_KEY, "1"); } catch (err) {}
           closeGate();
           showAdmin();
-          toast("Offline mode — admin unlocked with the browser password.");
+          toast("وضع عدم الاتصال — اللوحة اتفتحت بكلمة مرور الجهاز.");
         } else {
-          errEl.textContent = "Wrong password — please try again.";
+          errEl.textContent = "كلمة المرور غلط — حاول تاني.";
           document.getElementById("gatePass").select();
         }
       });
@@ -2836,7 +3006,7 @@
         gateOffline = false;
         try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (err) {}
         showStore();
-        toast("Signed out — admin locked.");
+        toast("تم تسجيل الخروج — اللوحة اتقفلت.");
       });
 
       /* ---------------- Site settings events ---------------- */
@@ -2844,15 +3014,15 @@
       document.getElementById("settingsForm").addEventListener("submit", function (e) { e.preventDefault(); saveSettingsFromForm(false); pushSbSettings(); });
       document.getElementById("sHeroPick").addEventListener("change", function () {
         if (!this.value) return;
-        document.getElementById("sHeroImage").value = this.value;
+        DATA.settings.heroImage = this.value;
         saveSettingsFromForm(true);
-        toast("Hero image updated.");
+        toast("تم تحديث صورة الواجهة.");
       });
       document.getElementById("sAboutPick").addEventListener("change", function () {
         if (!this.value) return;
-        document.getElementById("sAboutImage").value = this.value;
+        DATA.settings.aboutImage = this.value;
         saveSettingsFromForm(true);
-        toast("About image updated.");
+        toast("تم تحديث صورة قسم «من نحن».");
       });
       document.getElementById("sHeroUpload").addEventListener("change", function () {
         var file = this.files && this.files[0];
@@ -2865,7 +3035,7 @@
           applySettings();
           fillSettingsForm();
           scheduleSbSettings();
-          toast("Hero image uploaded and applied.");
+          toast("تم رفع الصورة وتطبيقها على الواجهة.");
         };
         reader.readAsDataURL(file);
       });
@@ -2892,52 +3062,52 @@
         applySettings();
         syncLogoSwatches();
         scheduleSbSettings();
-        toast("Logo colour back to the gold gradient.");
+        toast("رجع لون الشعار للتدرج الذهبي الأصلي.");
       });
       document.getElementById("btnChangePass").addEventListener("click", function () {
         var p1 = document.getElementById("sNewPass").value;
         var p2 = document.getElementById("sNewPass2").value;
-        if (!p1 || p1.length < 6) { toast("Password must be at least 6 characters."); return; }
-        if (p1 !== p2) { toast("The two passwords do not match."); return; }
+        if (!p1 || p1.length < 6) { toast("كلمة المرور لازم تكون ٦ حروف على الأقل."); return; }
+        if (p1 !== p2) { toast("كلمتا المرور مش متطابقتين."); return; }
         if (authSession && authSession.access_token) {
-          /* Signed in: change the password on the Supabase Auth account
-             itself (PUT /auth/v1/user), so the new password is the one
-             used at the next sign-in, on any device. */
+          /* Signed in: change the password on the owner's sign-in
+             account itself, so the new password is the one used at
+             the next sign-in, on any device. */
           authUpdatePassword(p1).then(function () {
             document.getElementById("sNewPass").value = "";
             document.getElementById("sNewPass2").value = "";
-            toast("Password changed — use the new password the next time you sign in.");
+            toast("تم تغيير كلمة المرور — استخدم الجديدة في تسجيل الدخول الجاي.");
           }, function (err) {
-            if (err && err.offline) toast("Couldn't reach Supabase — password NOT changed. Check your connection and try again.");
-            else toast((err && err.message) || "Password change failed.");
+            if (err && err.offline) toast("مفيش اتصال — كلمة المرور ما اتغيرتش. تأكد من الاتصال وجرّب تاني.");
+            else toast("تعذّر تغيير كلمة المرور — حاول تاني.");
           });
           return;
         }
-        /* Offline mode: only the browser fallback password can change. */
+        /* Offline mode: only the device password can change. */
         DATA.adminPass = hashPass(p1);
-        if (!persistData()) { toast("Could not save the new password in this browser (storage blocked or full) — password NOT changed."); return; }
+        if (!persistData()) { toast("تعذّر حفظ كلمة المرور الجديدة على المتصفح ده (المساحة ممتلئة أو محظورة) — كلمة المرور ما اتغيرتش."); return; }
         document.getElementById("sNewPass").value = "";
         document.getElementById("sNewPass2").value = "";
-        toast("Offline password changed in this browser. Your Supabase Auth password is unchanged.");
+        toast("تم تغيير كلمة مرور الجهاز. كلمة مرور تسجيل الدخول بتاعتك زي ما هي.");
       });
       var settingsResetArmed = false;
       document.getElementById("btnResetSettings").addEventListener("click", function () {
         var btn = this;
         if (!settingsResetArmed) {
           settingsResetArmed = true;
-          btn.classList.add("confirm"); btn.textContent = "Tap again to confirm reset";
+          btn.classList.add("confirm"); btn.textContent = "اضغط مرة كمان لتأكيد الاستعادة";
           clearTimeout(armTimer);
-          armTimer = setTimeout(function () { settingsResetArmed = false; btn.classList.remove("confirm"); btn.textContent = "Reset site settings"; }, 3200);
+          armTimer = setTimeout(function () { settingsResetArmed = false; btn.classList.remove("confirm"); btn.textContent = "استعادة إعدادات الموقع الأصلية"; }, 3200);
           return;
         }
         settingsResetArmed = false;
-        btn.classList.remove("confirm"); btn.textContent = "Reset site settings";
+        btn.classList.remove("confirm"); btn.textContent = "استعادة إعدادات الموقع الأصلية";
         DATA.settings = clone(DEFAULT_SETTINGS);
         persistData();
         applySettings();
         fillSettingsForm();
         scheduleSbSettings();
-        toast("Site settings reset to the original look.");
+        toast("تمت استعادة إعدادات الموقع الأصلية.");
       });
       document.getElementById("btnStore").addEventListener("click", showStore);
       document.getElementById("brandHome").addEventListener("click", function (e) {
@@ -2945,6 +3115,8 @@
       });
 
       document.getElementById("adminList").addEventListener("click", function (e) {
+        var mv = e.target.closest("[data-move]");
+        if (mv) { moveProduct(Number(mv.getAttribute("data-id")), Number(mv.getAttribute("data-move"))); return; }
         var item = e.target.closest("[data-edit]");
         if (!item) return;
         var id = Number(item.getAttribute("data-edit"));
@@ -2959,7 +3131,181 @@
           syncCatChips();
         });
       });
-      document.getElementById("fPhotos").addEventListener("input", renderFormThumbs);
+      /* Drag & drop reordering: pressing the grip handle makes the row
+         draggable (mouse); the up/down buttons cover touch devices. */
+      (function () {
+        var listEl = document.getElementById("adminList");
+        var dragId = null;
+        function clearDrag() {
+          dragId = null;
+          listEl.querySelectorAll(".admin-item").forEach(function (el) {
+            el.classList.remove("dragging", "drop-before", "drop-after");
+            el.draggable = false;
+          });
+        }
+        listEl.addEventListener("mousedown", function (e) {
+          var h = e.target.closest("[data-drag]");
+          if (!h) return;
+          var item = h.closest(".admin-item");
+          if (item) item.draggable = true;
+        });
+        listEl.addEventListener("dragstart", function (e) {
+          var item = e.target.closest(".admin-item");
+          if (!item) return;
+          dragId = Number(item.getAttribute("data-item"));
+          item.classList.add("dragging");
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            try { e.dataTransfer.setData("text/plain", String(dragId)); } catch (err) {}
+          }
+        });
+        listEl.addEventListener("dragover", function (e) {
+          if (dragId == null) return;
+          var item = e.target.closest(".admin-item");
+          if (!item || Number(item.getAttribute("data-item")) === dragId) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+          var r = item.getBoundingClientRect();
+          var before = (e.clientY - r.top) < r.height / 2;
+          listEl.querySelectorAll(".admin-item").forEach(function (el) { el.classList.remove("drop-before", "drop-after"); });
+          item.classList.add(before ? "drop-before" : "drop-after");
+          item._dropBefore = before;
+        });
+        listEl.addEventListener("drop", function (e) {
+          if (dragId == null) return;
+          e.preventDefault();
+          var item = e.target.closest(".admin-item");
+          if (item) moveProductBefore(dragId, Number(item.getAttribute("data-item")), !!item._dropBefore);
+          clearDrag();
+        });
+        listEl.addEventListener("dragend", clearDrag);
+      })();
+      /* Photo manager: removing a photo drops it from the product's
+         photo list (the hidden field stays the single source the save
+         flow reads, exactly as before). */
+      document.getElementById("formThumbs").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-remove-photo]");
+        if (!btn) return;
+        formPhotoList.splice(Number(btn.getAttribute("data-remove-photo")), 1);
+        renderFormThumbs();
+      });
+      /* ---------------- Product photo upload ----------------
+         Photos picked from the device are compressed in the browser
+         (longest side at most 1600px, WebP at 0.82 quality with a JPEG
+         fallback), uploaded to the site's public photo storage with
+         the owner's signed-in session (never the public key), and the
+         returned public link joins the product's photo list — the
+         product record only ever stores links, never image data. */
+      function compressImageFile(file) {
+        return new Promise(function (resolve, reject) {
+          var url = URL.createObjectURL(file);
+          var img = new Image();
+          img.onload = function () {
+            try {
+              var maxSide = 1600;
+              var scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+              var w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+              var h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+              var canvas = document.createElement("canvas");
+              canvas.width = w; canvas.height = h;
+              canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+              URL.revokeObjectURL(url);
+              canvas.toBlob(function (blob) {
+                if (blob && blob.type === "image/webp") { resolve({ blob: blob, ext: "webp" }); return; }
+                canvas.toBlob(function (b2) {
+                  if (b2) resolve({ blob: b2, ext: "jpg" }); else reject(new Error("compress"));
+                }, "image/jpeg", 0.85);
+              }, "image/webp", 0.82);
+            } catch (err) { URL.revokeObjectURL(url); reject(err); }
+          };
+          img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("load")); };
+          img.src = url;
+        });
+      }
+      function storageUpload(blob, ext) {
+        function doUpload() {
+          var name = "product-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10) + "." + ext;
+          return fetch(SB_URL + "/storage/v1/object/images/" + name, {
+            method: "POST",
+            headers: {
+              "apikey": SB_KEY,
+              "Authorization": "Bearer " + authSession.access_token,
+              "Content-Type": blob.type || (ext === "webp" ? "image/webp" : "image/jpeg"),
+              "x-upsert": "false"
+            },
+            body: blob
+          }).then(function (res) {
+            if (res.ok) return SB_URL + "/storage/v1/object/public/images/" + name;
+            return res.text().catch(function () { return ""; }).then(function (txt) {
+              var err = new Error("upload failed");
+              err.status = res.status; err.body = txt || "";
+              throw err;
+            });
+          });
+        }
+        if (authSession && authSession.refresh_token && !authSessionValid()) {
+          return authRefreshSession().then(doUpload, doUpload);
+        }
+        return doUpload();
+      }
+      function isPolicyError(err) {
+        if (!err) return false;
+        if (err.status === 401 || err.status === 403) return true;
+        return err.status === 400 && /polic|row-level|permission|denied/i.test(err.body || "");
+      }
+      var photoUploading = false;
+      document.getElementById("btnPickPhotos").addEventListener("click", function () { document.getElementById("fPhotoUpload").click(); });
+      document.getElementById("fPhotoUpload").addEventListener("change", function () {
+        var files = Array.prototype.slice.call(this.files || []);
+        this.value = "";
+        if (!files.length || photoUploading) return;
+        var status = document.getElementById("uploadStatus");
+        var bar = document.getElementById("uploadBar");
+        var barFill = bar.querySelector("i");
+        var btn = document.getElementById("btnPickPhotos");
+        function setStatus(msg, isErr) { status.textContent = msg; status.classList.toggle("error", !!isErr); }
+        if (!authSession || !authSession.access_token) {
+          setStatus("رفع الصور محتاج تكون مسجل دخولك — سجل دخول وجرّب تاني.", true);
+          return;
+        }
+        photoUploading = true;
+        btn.disabled = true;
+        bar.classList.remove("hidden");
+        barFill.style.width = "0";
+        var done = 0, failed = 0, policyFailed = false;
+        var chain = Promise.resolve();
+        files.forEach(function (file, idx) {
+          chain = chain.then(function () {
+            if (policyFailed) return;
+            setStatus("جاري رفع الصورة " + (idx + 1) + " من " + files.length + "…");
+            barFill.style.width = Math.round((idx / files.length) * 100) + "%";
+            return compressImageFile(file).then(function (c) { return storageUpload(c.blob, c.ext); }).then(function (publicUrl) {
+              formPhotoList.push(publicUrl);
+              renderFormThumbs();
+              done++;
+              barFill.style.width = Math.round(((idx + 1) / files.length) * 100) + "%";
+            }, function (err) {
+              if (isPolicyError(err)) { policyFailed = true; return; }
+              failed++;
+            });
+          });
+        });
+        chain.then(function () {
+          photoUploading = false;
+          btn.disabled = false;
+          setTimeout(function () { bar.classList.add("hidden"); barFill.style.width = "0"; }, 700);
+          if (policyFailed) {
+            setStatus("رفع الصور لسه مش مفعّل في إعدادات تخزين الموقع: لازم تتضاف صلاحية تخزين تسمح للحساب المسجل دخوله برفع ملفات في مخزن الصور، مع بقاء الصور قابلة للعرض للجميع. لحد ما الصلاحية دي تتفعّل الرفع هيقف — وباقي الموقع شغال عادي.", true);
+          } else if (done && !failed) {
+            setStatus("تم رفع " + done + (done === 1 ? " صورة" : " صور") + " بنجاح — دوس «حفظ المنتج» عشان تظهر في الموقع.");
+          } else if (done && failed) {
+            setStatus("اترفع " + done + " من الصور وتعذّر رفع " + failed + " — دوس «حفظ المنتج» لحفظ اللي اترفع.", true);
+          } else {
+            setStatus("تعذّر رفع الصور — تأكد من اتصالك بالإنترنت وجرّب تاني.", true);
+          }
+          renderFormThumbs();
+        });
+      });
       document.getElementById("productForm").addEventListener("submit", function (e) { e.preventDefault(); saveFromForm(); });
       document.getElementById("btnNew").addEventListener("click", function () { loadForm(null); document.getElementById("fName").focus(); });
       document.getElementById("btnNewTop").addEventListener("click", function () { setAdminTab("products"); loadForm(null); document.getElementById("productForm").scrollIntoView({ behavior: "smooth", block: "start" }); document.getElementById("fName").focus(); });
@@ -2968,9 +3314,9 @@
         var btn = this;
         if (!deleteArmed) {
           deleteArmed = true;
-          btn.classList.add("confirm"); btn.textContent = "Tap again to confirm delete";
+          btn.classList.add("confirm"); btn.textContent = "اضغط مرة كمان لتأكيد الحذف";
           clearTimeout(armTimer);
-          armTimer = setTimeout(function () { deleteArmed = false; btn.classList.remove("confirm"); btn.textContent = "Delete"; }, 3200);
+          armTimer = setTimeout(function () { deleteArmed = false; btn.classList.remove("confirm"); btn.textContent = "حذف المنتج"; }, 3200);
           return;
         }
         var deletedId = editingId;
@@ -2980,7 +3326,7 @@
         loadForm(null);
         renderAdmin();
         renderGrid();
-        toast("Product deleted.");
+        toast("تم حذف المنتج.");
       });
       document.getElementById("btnExport").addEventListener("click", function () {
         var payload = { app: "rattan-house", version: 1, exportedAt: new Date().toISOString(), whatsapp: DATA.whatsapp, settings: DATA.settings, products: DATA.products };
@@ -2990,7 +3336,7 @@
         a.href = url; a.download = "rattan-house-data.json";
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-        toast("Catalogue exported as JSON.");
+        toast("تم تصدير نسخة احتياطية من الكتالوج.");
       });
       document.getElementById("btnImport").addEventListener("click", function () { document.getElementById("importFile").click(); });
       document.getElementById("importFile").addEventListener("change", function () {
@@ -3015,9 +3361,9 @@
             loadForm(null);
             renderAdmin();
             renderGrid();
-            toast("Catalogue imported — " + products.length + " products.");
+            toast("تم استيراد الكتالوج — " + products.length + " منتج.");
           } catch (err) {
-            toast("Import failed — that file is not a valid Rattan House export.");
+            toast("فشل الاستيراد — الملف ده مش نسخة احتياطية صالحة.");
           }
         };
         reader.readAsText(file);
@@ -3026,9 +3372,9 @@
         var btn = this;
         if (!resetArmed) {
           resetArmed = true;
-          btn.classList.add("confirm"); btn.textContent = "Tap again to confirm reset";
+          btn.classList.add("confirm"); btn.textContent = "اضغط مرة كمان لتأكيد الاستعادة";
           clearTimeout(armTimer);
-          armTimer = setTimeout(function () { resetArmed = false; btn.classList.remove("confirm"); btn.textContent = "Reset to original catalogue"; }, 3200);
+          armTimer = setTimeout(function () { resetArmed = false; btn.classList.remove("confirm"); btn.textContent = "استعادة الكتالوج الأصلي"; }, 3200);
           return;
         }
         var keepSettings = DATA.settings, keepPass = DATA.adminPass, keepWa = DATA.whatsapp;
@@ -3040,12 +3386,12 @@
         loadForm(null);
         renderAdmin();
         renderGrid();
-        toast("Original catalogue restored.");
+        toast("تمت استعادة الكتالوج الأصلي.");
       });
       document.getElementById("waNumber").addEventListener("change", function () {
         var v = this.value.replace(/\D/g, "");
         this.value = v;
-        if (v) { DATA.whatsapp = v; persistData(); updateGeneralWa(); scheduleSbSettings(); var sw = document.getElementById("sWhatsapp"); if (sw) sw.value = v; toast("WhatsApp number updated."); }
+        if (v) { DATA.whatsapp = v; persistData(); updateGeneralWa(); scheduleSbSettings(); var sw = document.getElementById("sWhatsapp"); if (sw) sw.value = v; toast("تم تحديث رقم واتساب."); }
       });
 
       /* ---------------- Init ---------------- */
@@ -3065,7 +3411,24 @@
         el.classList.add("reveal");
         el.style.setProperty("--rd", (i % 4) * 0.06 + "s");
       });
+      /* The hero is the first thing on screen at every width: its
+         pieces reveal in a short stagger as the page loads, on
+         desktop exactly as on mobile. */
+      document.querySelectorAll(".hero-kicker, .hero h1, .hero .lede, .hero-ctas").forEach(function (el, i) {
+        el.classList.add("reveal");
+        el.style.setProperty("--rd", (i * 0.06) + "s");
+      });
       observeReveals(document);
+      revealInView();
+      /* Safety sweep: anything that reaches the screen shortly after
+         load is revealed even if an observer callback was interrupted;
+         below-fold content keeps its scroll-triggered reveal. */
+      setTimeout(revealInView, 1400);
+      /* Pause the ambient motion (falling leaves, hero zoom, ticker)
+         while the tab is in the background, resume on return. */
+      document.addEventListener("visibilitychange", function () {
+        document.documentElement.classList.toggle("motion-paused", document.hidden);
+      });
       applySettings();
       loadForm(DATA.products[0] || null);
       syncFromSupabase();
