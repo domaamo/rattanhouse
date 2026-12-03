@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <script>
+      /* Refresh always starts from the very top (the hero): stop the
+         browser restoring the previous scroll position, as early as
+         possible — before first paint. */
+      try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
       /* Theme: apply the visitor's saved choice before first paint; on a
          first visit fall back to the device's own light/dark preference.
          If scripts/storage are unavailable the CSS media query below
@@ -434,6 +438,8 @@
         border-radius: 999px; padding: .32rem .7rem; font: inherit; font-size: .86rem; font-weight: 700; min-height: 2rem;
       }
       .count-line { text-align: center; color: var(--ink-faint); font-size: .9rem; font-weight: 700; margin: 0 0 1.2rem; }
+      .show-more-wrap { text-align: center; margin-top: 1.5rem; }
+      .show-more-wrap .btn { min-width: 200px; padding: .68rem 1.6rem; }
 
       /* ---------- Product grid ---------- */
       .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
@@ -569,8 +575,22 @@
       }
       .modal-close:hover { transform: scale(1.08) rotate(90deg); }
       .modal-close:active { transform: scale(.94); }
-      .gallery-main { position: relative; border-radius: 18px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); }
-      .gallery-main img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+      .gallery-main { position: relative; border-radius: 18px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); touch-action: pan-y; cursor: grab; }
+      .gallery-main.is-dragging { cursor: grabbing; }
+      /* Slide gallery (style 1): every photo sits side by side on one
+         track; the track follows the visitor's finger in real time via
+         translateX while dragging, then slides smoothly to the next /
+         previous photo — or springs back — on release. The arrow
+         buttons move the same track with the same animation. */
+      .gallery-track {
+        display: flex; direction: ltr; will-change: transform;
+        transition: transform .38s cubic-bezier(.25, .9, .28, 1);
+      }
+      .gallery-track.no-anim { transition: none !important; }
+      .gallery-track img {
+        flex: 0 0 100%; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block;
+        user-select: none; -webkit-user-select: none; -webkit-user-drag: none; pointer-events: none;
+      }
       .gal-nav {
         top: 50%; transform: translateY(-50%);
         width: 46px; height: 46px; min-height: 46px;
@@ -674,7 +694,7 @@
       .hidden { display: none !important; }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
-        .card, .btn, .modal, .toast, .modal-close, .gal-nav, .theme-btn { transition: none; animation: none; }
+        .card, .btn, .modal, .toast, .modal-close, .gal-nav, .theme-btn, .gallery-track { transition: none; animation: none; }
         .card:hover, .modal-close:hover, .theme-btn:hover { transform: none; }
         .gal-nav:hover, .gal-nav:active { transform: translateY(-50%); }
       }
@@ -795,6 +815,9 @@
           <h3 data-i18n="emptyT">No sets match your search</h3>
           <p data-i18n="emptyD">Try a different word, or clear the filters to see the whole collection.</p>
         </div>
+        <div class="show-more-wrap hidden" id="showMoreWrap">
+          <button class="btn btn-ghost" id="showMoreBtn" type="button" data-i18n="showMore">Show more</button>
+        </div>
       </section>
 
       <section class="about-band" id="about">
@@ -897,8 +920,8 @@
       <div class="modal">
         <div class="modal-grid">
           <div>
-            <div class="gallery-main">
-              <img id="dImg" alt="" />
+            <div class="gallery-main" id="galleryMain">
+              <div class="gallery-track" id="dTrack"></div>
               <button class="modal-close" id="dClose" type="button" aria-label="Close">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
               </button>
@@ -1675,7 +1698,7 @@
           footerP: "Pure rattan furniture for gardens, villas, balconies and cafés — the outdoor collection of Classic Furniture.",
           footerExplore: "Explore", footerSets: "Sets for", footerRights: "All rights reserved.",
           descLabel: "Details", orderThis: "Order this set on WhatsApp", backBtn: "Back to collection",
-          photosWord: "photos", detailsWord: "Details",
+          photosWord: "photos", detailsWord: "Details", showMore: "Show more",
           showing: function (a, b) { return "Showing " + a + " of " + b + " sets"; },
           generalMsg: "Hello Rattan House, I would like to ask about your rattan sets.",
           orderMsg: function (p) { return "Hello Rattan House, I would like to order:\n" + p.name + "\nPrice: " + fmt(p.price) + " EGP\n(Code: " + (p.code || ("RH-" + p.id)) + ")"; }
@@ -1706,7 +1729,7 @@
           footerP: "أثاث راتان بيور للحدائق والفلل والبلكونات والكافيهات — مجموعة الأثاث الخارجي من Classic Furniture.",
           footerExplore: "استكشف", footerSets: "أطقم لـ", footerRights: "جميع الحقوق محفوظة.",
           descLabel: "التفاصيل", orderThis: "اطلب الطقم ده على واتساب", backBtn: "رجوع للمجموعة",
-          photosWord: "صور", detailsWord: "التفاصيل",
+          photosWord: "صور", detailsWord: "التفاصيل", showMore: "عرض المزيد",
           showing: function (a, b) { return "عرض " + a + " من " + b + " طقم"; },
           generalMsg: "مرحباً Rattan House، عايز أستفسر عن أطقم الراتان.",
           orderMsg: function (p) { return "مرحباً Rattan House، عايز أطلب:\n" + p.name + "\nالسعر: " + fmt(p.price) + " ج.م\n(كود: " + (p.code || ("RH-" + p.id)) + ")"; }
@@ -1714,7 +1737,8 @@
       };
 
       var lang = "en";
-      var state = { filter: "all", query: "", sort: "featured" };
+      var PAGE_SIZE = 8;
+      var state = { filter: "all", query: "", sort: "featured", limit: PAGE_SIZE };
       var detail = { product: null, idx: 0 };
 
       function t(key) { return I18N[lang][key]; }
@@ -1742,7 +1766,14 @@
         var list = visibleProducts();
         document.getElementById("countLine").textContent = t("showing")(list.length, DATA.products.length);
         document.getElementById("emptyState").classList.toggle("hidden", list.length > 0);
-        grid.innerHTML = list.map(function (p) {
+        /* Only the first PAGE_SIZE matches render at first; "Show more"
+           raises state.limit until everything matching is on the page,
+           then the button hides. Search/filters always run over the
+           full catalogue in visibleProducts() above. */
+        var shown = list.slice(0, state.limit);
+        var moreWrap = document.getElementById("showMoreWrap");
+        if (moreWrap) moreWrap.classList.toggle("hidden", list.length <= state.limit);
+        grid.innerHTML = shown.map(function (p) {
           var cover = p.photos.length ? photoSrc(p.photos[0]) : "";
           return '<article class="card">' +
             '<button class="card-media" type="button" data-open="' + p.id + '" aria-label="' + esc(p.name) + '">' +
@@ -1782,7 +1813,7 @@
         document.getElementById("dDesc").textContent = p.desc;
         document.getElementById("dCats").innerHTML = p.cats.map(function (c) { return '<span class="tag">' + esc(catLabel(c)) + "</span>"; }).join("");
         document.getElementById("dOrder").href = waLink(t("orderMsg")(p));
-        renderGallery();
+        renderGallery(false);
         document.getElementById("detailModal").classList.add("open");
         document.body.style.overflow = "hidden";
       }
@@ -1791,20 +1822,61 @@
         document.body.style.overflow = "";
         detail.product = null;
       }
-      function renderGallery() {
+      /* ---- Slide gallery (style 1): a track holding every photo side
+         by side. Settled position is translateX(-idx * 100%); while the
+         visitor drags, the finger's pixel offset is added on top so the
+         photo follows the finger in real time. Releasing either steps
+         to the neighbouring photo with the track's CSS transition or
+         springs back to the current one. The prev/next buttons call
+         stepGallery(), i.e. exactly the same slide animation. ---- */
+      var galBuiltKey = "";
+      function trackTransform(dx) {
+        var base = -detail.idx * 100;
+        if (!dx) return "translateX(" + base + "%)";
+        return "translateX(calc(" + base + "% " + (dx >= 0 ? "+ " + dx : "- " + Math.abs(dx)) + "px))";
+      }
+      function setTrack(dx, animate) {
+        var track = document.getElementById("dTrack");
+        if (!track) return;
+        if (animate === false) {
+          track.classList.add("no-anim");
+          track.style.transform = trackTransform(dx || 0);
+          void track.offsetWidth; /* commit instantly, without sliding */
+          track.classList.remove("no-anim");
+        } else {
+          track.classList.remove("no-anim");
+          track.style.transform = trackTransform(dx || 0);
+        }
+      }
+      function ensureGalleryTrack() {
+        var p = detail.product;
+        var track = document.getElementById("dTrack");
+        if (!track || !p) return false;
+        var key = p.id + "::" + p.photos.join("|");
+        if (galBuiltKey === key && track.children.length === p.photos.length) return false;
+        galBuiltKey = key;
+        track.innerHTML = p.photos.map(function (f) {
+          return '<img src="' + esc(photoSrc(f)) + '" alt="' + esc(p.name) + '" draggable="false" />';
+        }).join("");
+        return true;
+      }
+      function renderGallery(animate) {
         var p = detail.product; if (!p) return;
         var n = p.photos.length;
         if (!n) return;
         detail.idx = ((detail.idx % n) + n) % n;
-        var img = document.getElementById("dImg");
-        img.src = photoSrc(p.photos[detail.idx]);
-        img.alt = p.name;
+        var justBuilt = ensureGalleryTrack();
         document.getElementById("dCounter").textContent = (detail.idx + 1) + " / " + n;
         var multi = n > 1;
         document.getElementById("dPrev").style.display = multi ? "" : "none";
         document.getElementById("dNext").style.display = multi ? "" : "none";
+        setTrack(0, justBuilt ? false : animate);
       }
-      function stepGallery(d) { detail.idx += d; renderGallery(); }
+      function stepGallery(d) {
+        if (!detail.product || detail.product.photos.length < 2) return;
+        detail.idx += d;
+        renderGallery(true);
+      }
 
       /* ---------------- Theme (dark / light) ----------------
          The <head> script already set data-theme from the saved choice
@@ -2149,11 +2221,13 @@
         var opener = e.target.closest("[data-open]");
         if (opener) openDetail(Number(opener.getAttribute("data-open")));
       });
-      document.getElementById("searchInput").addEventListener("input", function (e) { state.query = e.target.value; renderGrid(); });
-      document.getElementById("sortSelect").addEventListener("change", function (e) { state.sort = e.target.value; renderGrid(); });
+      document.getElementById("searchInput").addEventListener("input", function (e) { state.query = e.target.value; state.limit = PAGE_SIZE; renderGrid(); });
+      document.getElementById("sortSelect").addEventListener("change", function (e) { state.sort = e.target.value; state.limit = PAGE_SIZE; renderGrid(); });
+      document.getElementById("showMoreBtn").addEventListener("click", function () { state.limit += PAGE_SIZE; renderGrid(); });
       document.querySelectorAll(".chip[data-filter]").forEach(function (ch) {
         ch.addEventListener("click", function () {
           state.filter = ch.getAttribute("data-filter");
+          state.limit = PAGE_SIZE;
           document.querySelectorAll(".chip[data-filter]").forEach(function (c) { c.classList.toggle("on", c === ch); });
           renderGrid();
         });
@@ -2162,6 +2236,7 @@
         a.addEventListener("click", function () {
           var cat = a.getAttribute("data-cat-link");
           state.filter = cat;
+          state.limit = PAGE_SIZE;
           document.querySelectorAll(".chip[data-filter]").forEach(function (c) { c.classList.toggle("on", c.getAttribute("data-filter") === cat); });
           renderGrid();
         });
@@ -2184,16 +2259,104 @@
         if (e.key === "ArrowRight") stepGallery(document.documentElement.dir === "rtl" ? -1 : 1);
         if (e.key === "ArrowLeft") stepGallery(document.documentElement.dir === "rtl" ? 1 : -1);
       });
+      /* Drag tracking for the slide gallery: while the finger (or mouse)
+         is down, the track follows it pixel for pixel; on release a
+         far-enough or fast-enough swipe slides to the next / previous
+         photo, anything shorter springs back to the current photo. */
       (function () {
-        var startX = null;
         var main = document.querySelector(".gallery-main");
-        main.addEventListener("touchstart", function (e) { startX = e.touches[0].clientX; }, { passive: true });
-        main.addEventListener("touchend", function (e) {
-          if (startX === null) return;
-          var dx = e.changedTouches[0].clientX - startX;
-          if (Math.abs(dx) > 45) stepGallery(dx < 0 ? 1 : -1);
-          startX = null;
-        }, { passive: true });
+        var track = document.getElementById("dTrack");
+        if (!main || !track) return;
+        var active = false, decided = false, pointerId = null;
+        var startX = 0, startY = 0, rawDx = 0, lastX = 0, lastT = 0, vel = 0;
+
+        function begin(x, y) {
+          if (!detail.product || detail.product.photos.length < 2) return false;
+          active = true; decided = false; rawDx = 0; vel = 0;
+          startX = lastX = x; startY = y; lastT = performance.now();
+          return true;
+        }
+        function move(x, y) {
+          if (!active) return false;
+          var dx = x - startX, dy = y - startY;
+          if (!decided) {
+            if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return false;
+            if (Math.abs(dy) > Math.abs(dx)) { active = false; return false; } /* vertical: let the modal scroll */
+            decided = true;
+            track.classList.add("no-anim");
+            main.classList.add("is-dragging");
+          }
+          var now = performance.now(), dt = now - lastT;
+          if (dt > 0) { vel = 0.7 * vel + 0.3 * ((x - lastX) / dt); lastX = x; lastT = now; }
+          rawDx = dx;
+          var n = detail.product.photos.length;
+          var eff = dx;
+          /* Rubber-band at the two ends so dragging past the first /
+             last photo resists instead of revealing empty space. */
+          if ((detail.idx === 0 && dx > 0) || (detail.idx === n - 1 && dx < 0)) eff = dx * 0.35;
+          track.style.transform = trackTransform(eff);
+          return true;
+        }
+        function finish() {
+          if (!active) return;
+          var wasDecided = decided;
+          active = false; decided = false;
+          main.classList.remove("is-dragging");
+          track.classList.remove("no-anim");
+          if (!wasDecided) return;
+          var w = main.clientWidth || 300;
+          var far = Math.abs(rawDx) > Math.max(55, w * 0.22);
+          var fast = Math.abs(vel) > 0.45 && Math.abs(rawDx) > 18;
+          if (far || fast) {
+            /* Dragging left moves to the next photo, right to the
+               previous — the same physical directions the old swipe
+               used; stepGallery slides the track there smoothly. */
+            var dir = far ? (rawDx < 0 ? 1 : -1) : (vel < 0 ? 1 : -1);
+            stepGallery(dir);
+          } else {
+            setTrack(0, true); /* spring back to the current photo */
+          }
+          rawDx = 0; vel = 0;
+        }
+        function cancel() {
+          if (!active) return;
+          active = false; decided = false;
+          main.classList.remove("is-dragging");
+          track.classList.remove("no-anim");
+          setTrack(0, true);
+          rawDx = 0; vel = 0;
+        }
+
+        main.addEventListener("pointerdown", function (e) {
+          if (e.target.closest && e.target.closest("button")) return;
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          if (!begin(e.clientX, e.clientY)) return;
+          pointerId = e.pointerId;
+        });
+        main.addEventListener("pointermove", function (e) {
+          if (!active || e.pointerId !== pointerId) return;
+          if (move(e.clientX, e.clientY) && decided) {
+            try { main.setPointerCapture(pointerId); } catch (err) {}
+          }
+        });
+        main.addEventListener("pointerup", function (e) { if (e.pointerId === pointerId) { pointerId = null; finish(); } });
+        main.addEventListener("pointercancel", function (e) { if (e.pointerId === pointerId) { pointerId = null; cancel(); } });
+        main.addEventListener("dragstart", function (e) { e.preventDefault(); });
+
+        /* Fallback for browsers without Pointer Events. */
+        if (!window.PointerEvent) {
+          main.addEventListener("touchstart", function (e) { begin(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+          main.addEventListener("touchmove", function (e) {
+            if (move(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault();
+          }, { passive: false });
+          main.addEventListener("touchend", finish, { passive: true });
+          main.addEventListener("touchcancel", cancel, { passive: true });
+        }
+
+        /* Keep the settled slide aligned if the modal is resized
+           mid-drag (transform is %-based, so this only matters while
+           a pixel offset is being applied). */
+        window.addEventListener("resize", function () { if (detail.product && !active) setTrack(0, false); });
       })();
 
       document.getElementById("gateForm").addEventListener("submit", function (e) {
@@ -2426,6 +2589,14 @@
       });
 
       /* ---------------- Init ---------------- */
+      /* Every refresh/reload opens the site from the very top (the
+         hero), wherever the visitor had scrolled to: manual scroll
+         restoration (also set in <head>) plus an explicit jump to the
+         top now and again once everything has loaded. */
+      try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+      window.scrollTo(0, 0);
+      window.addEventListener("load", function () { window.scrollTo(0, 0); });
+      window.addEventListener("pageshow", function () { window.scrollTo(0, 0); });
       document.getElementById("yearNow").textContent = new Date().getFullYear();
       syncHeaderH();
       window.addEventListener("resize", syncHeaderH);
