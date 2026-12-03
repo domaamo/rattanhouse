@@ -560,17 +560,17 @@
       .modal-close, .gal-nav {
         position: absolute; z-index: 4;
         display: grid; place-items: center; border-radius: 50%; padding: 0;
-        border: 1px solid rgba(255, 255, 255, .65);
-        background: rgba(255, 253, 247, .52);
-        -webkit-backdrop-filter: blur(10px) saturate(1.5);
-        backdrop-filter: blur(10px) saturate(1.5);
+        border: 1px solid rgba(255, 255, 255, .42);
+        background: rgba(255, 253, 247, .24);
+        -webkit-backdrop-filter: blur(12px) saturate(1.4);
+        backdrop-filter: blur(12px) saturate(1.4);
         color: #2d271e;
-        box-shadow: 0 10px 24px rgba(35, 28, 14, .22), inset 0 1px 0 rgba(255, 255, 255, .65);
+        box-shadow: 0 8px 20px rgba(35, 28, 14, .16), inset 0 1px 0 rgba(255, 255, 255, .45);
         transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
       }
       .modal-close:hover, .gal-nav:hover {
-        background: rgba(255, 253, 247, .88);
-        box-shadow: 0 14px 30px rgba(35, 28, 14, .28), inset 0 1px 0 rgba(255, 255, 255, .7);
+        background: rgba(255, 253, 247, .52);
+        box-shadow: 0 12px 26px rgba(35, 28, 14, .22), inset 0 1px 0 rgba(255, 255, 255, .55);
       }
       .modal-close:focus-visible, .gal-nav:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
       .modal-close {
@@ -599,11 +599,6 @@
         -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
         box-shadow: 0 6px 16px rgba(35, 28, 14, .2);
       }
-      .thumbs { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
-      .thumbs button { border: 2px solid transparent; border-radius: 12px; padding: 0; overflow: hidden; background: none; width: 62px; height: 62px; min-height: 0; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
-      .thumbs button:hover { transform: translateY(-2px); }
-      .thumbs button.on { border-color: var(--gold); box-shadow: 0 4px 12px rgba(84, 66, 32, .18); }
-      .thumbs img { width: 100%; height: 100%; object-fit: cover; }
       .modal-info h2 { margin: 0 0 .4rem; font-size: 1.35rem; font-weight: 800; line-height: 1.55; text-align: right; }
       .modal-price { font-size: 1.5rem; font-weight: 800; color: var(--olive-deep); margin: 0 0 1rem; }
       .modal-price small { font-size: .8rem; color: var(--ink-faint); }
@@ -689,8 +684,8 @@
       .hidden { display: none !important; }
       @media (prefers-reduced-motion: reduce) {
         html { scroll-behavior: auto; }
-        .card, .btn, .modal, .toast, .modal-close, .gal-nav, .theme-btn, .thumbs button { transition: none; animation: none; }
-        .card:hover, .modal-close:hover, .theme-btn:hover, .thumbs button:hover { transform: none; }
+        .card, .btn, .modal, .toast, .modal-close, .gal-nav, .theme-btn { transition: none; animation: none; }
+        .card:hover, .modal-close:hover, .theme-btn:hover { transform: none; }
         .gal-nav:hover, .gal-nav:active { transform: translateY(-50%); }
       }
     </style>
@@ -925,7 +920,6 @@
               </button>
               <span class="gal-counter" id="dCounter"></span>
             </div>
-            <div class="thumbs" id="dThumbs"></div>
           </div>
           <div class="modal-info">
             <h2 class="pname" id="dName" dir="rtl" lang="ar"></h2>
@@ -1819,9 +1813,6 @@
         var multi = n > 1;
         document.getElementById("dPrev").style.display = multi ? "" : "none";
         document.getElementById("dNext").style.display = multi ? "" : "none";
-        document.getElementById("dThumbs").innerHTML = p.photos.map(function (f, i) {
-          return '<button type="button" data-thumb="' + i + '" class="' + (i === detail.idx ? "on" : "") + '" aria-label="Photo ' + (i + 1) + '"><img src="' + esc(photoSrc(f)) + '" alt="" loading="lazy" /></button>';
-        }).join("");
       }
       function stepGallery(d) { detail.idx += d; renderGallery(); }
 
@@ -2194,10 +2185,6 @@
       document.getElementById("dBack").addEventListener("click", closeDetail);
       document.getElementById("dPrev").addEventListener("click", function () { stepGallery(-1); });
       document.getElementById("dNext").addEventListener("click", function () { stepGallery(1); });
-      document.getElementById("dThumbs").addEventListener("click", function (e) {
-        var b = e.target.closest("[data-thumb]");
-        if (b) { detail.idx = Number(b.getAttribute("data-thumb")); renderGallery(); }
-      });
       document.getElementById("detailModal").addEventListener("click", function (e) {
         if (e.target === this) closeDetail();
       });
