@@ -683,6 +683,8 @@
       .gate-card p { color: var(--ink-soft); margin: 0 0 1.1rem; font-size: .93rem; }
       .gate-card .field { text-align: start; }
       .gate-error { color: var(--danger); font-weight: 700; font-size: .88rem; min-height: 1.2em; margin: 0 0 .6rem; }
+      .gate-offline-badge { background: #f6e3c8; border: 1px solid var(--gold); color: #6d5518; border-radius: 12px; padding: .55rem .8rem; font-size: .85rem; font-weight: 700; margin: 0 0 1rem; line-height: 1.5; }
+      :root[data-theme="dark"] .gate-offline-badge { background: #3a3220; color: #e2c078; }
       .gate-actions { display: flex; gap: .55rem; justify-content: center; flex-wrap: wrap; }
       .toast {
         position: fixed; bottom: 1.2rem; left: 50%; transform: translate(-50%, 20px); z-index: 120;
@@ -1086,7 +1088,7 @@
         <button class="dash-card" type="button" data-goto-tab="settings"><span class="dc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg></span><h3>Site settings</h3><p>Section headings, about &amp; contact texts, footer and the WhatsApp number.</p></button>
         <button class="dash-card" type="button" data-goto-tab="hero"><span class="dc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5.5-5.5 3 3L17 11l3 3.5"/></svg></span><h3>Hero &amp; logo</h3><p>The logo wording and colour, the hero photo, title and subtitle.</p></button>
       </div>
-      <p class="data-note">Everything you change here is saved to <strong>Supabase</strong>, so it shows to all visitors. The admin password is saved there too, so it works from any device or browser.</p>
+      <p class="data-note">Everything you change here is saved to <strong>Supabase</strong>, so it shows to all visitors. You are signed in with <strong>Supabase Auth</strong>, and every save uses your secure sign-in session.</p>
       </section>
 
       <section class="admin-page hidden-page" data-page="products" aria-label="Products">
@@ -1276,7 +1278,7 @@
             <div class="form-actions" style="margin-top:0;">
               <button class="btn btn-ghost btn-sm" id="btnChangePass" type="button">Change password</button>
             </div>
-            <p class="data-note">The admin opens only from the direct link <strong>…?admin</strong> — there is no admin button anywhere on the public site. The password hash is saved in <strong>Supabase</strong> (in its own private admin table, separate from the public site settings), so the same password works from any device or browser (the browser copy is only an offline fallback). Real account protection arrives with the Supabase sign-in later.</p>
+            <p class="data-note">The admin opens only from the direct link <strong>…?admin</strong> — there is no admin button anywhere on the public site. Sign-in uses <strong>Supabase Auth</strong> (email + password), and changing the password here updates your Supabase Auth account. The old browser-saved password is kept only as an offline fallback for when sign-in cannot be reached.</p>
           </fieldset>
         <div class="form-actions">
             <button class="btn btn-gold btn-sm" id="btnSaveSettings" type="submit">Save settings</button>
@@ -1382,8 +1384,13 @@
     <div class="gate-backdrop" id="adminGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
       <div class="gate-card">
         <h2 id="gateTitle">Admin access</h2>
-        <p id="gateDesc">Enter the admin password to open the dashboard.</p>
+        <p id="gateDesc">Sign in with your admin email and password to open the dashboard.</p>
+        <div class="gate-offline-badge hidden" id="gateOfflineBadge" role="status">Offline mode — Supabase sign-in could not be reached, so the password saved in this browser is used instead. Changes made offline stay in this browser only.</div>
         <form id="gateForm" novalidate>
+          <div class="field" id="gateEmailWrap">
+            <label for="gateEmail">Email</label>
+            <input id="gateEmail" type="email" dir="ltr" autocomplete="username" placeholder="you@example.com" />
+          </div>
           <div class="field">
             <label for="gatePass" id="gatePassLabel">Password</label>
             <input id="gatePass" type="password" dir="ltr" autocomplete="current-password" />
@@ -1394,11 +1401,11 @@
           </div>
           <p class="gate-error" id="gateError" role="alert"></p>
           <div class="gate-actions">
-            <button class="btn btn-gold btn-sm" id="gateSubmit" type="submit">Unlock</button>
+            <button class="btn btn-gold btn-sm" id="gateSubmit" type="submit">Sign in</button>
             <button class="btn btn-ghost btn-sm" id="gateCancel" type="button">Back to store</button>
           </div>
         </form>
-        <p style="margin:1rem 0 0; font-size:.8rem;">Your admin password is saved to the site database, so it stays the same on any device or browser — no need to create a new one each time. This lock only hides the dashboard; real account protection arrives with the Supabase sign-in later.</p>
+        <p style="margin:1rem 0 0; font-size:.8rem;">Sign-in is handled by <strong>Supabase Auth</strong>: your session stays saved on this browser, and only your signed-in account can change products or settings. If sign-in cannot be reached, the gate falls back to the password saved in this browser (offline mode).</p>
       </div>
     </div>
 
@@ -1416,8 +1423,9 @@
          when the fetch succeeds; if Supabase is unreachable the
          cached/built-in copy stays as the offline fallback.
          persistData() now only maintains that local cache.
-         The admin password hash stays in this browser only — the
-         ?admin gate and first-run setup are unchanged.
+         Admin sign-in is Supabase Auth (email + password; the
+         session is persisted in localStorage). The old password
+         hash remains only as the offline fallback gate.
          Internal product shape: { id, code, name, price, desc,
          cats[], photos[] } — mapped to/from the Supabase columns
          { id, code, title, description, price, category, images }
@@ -1561,17 +1569,134 @@
 
       function sbRequest(path, opts) {
         opts = opts || {};
-        var headers = { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" };
-        if (opts.prefer) headers["Prefer"] = opts.prefer;
-        return fetch(SB_URL + "/rest/v1/" + path, {
-          method: opts.method || "GET",
-          headers: headers,
-          body: opts.body ? JSON.stringify(opts.body) : undefined
+        /* Public reads stay anonymous (publishable key). Admin writes pass
+           { auth: true } and ride on the signed-in owner's Supabase Auth
+           access token instead, so once the database write policies are
+           locked to authenticated users, only the owner can change data. */
+        function doFetch() {
+          var token = SB_KEY;
+          if (opts.auth && authSession && authSession.access_token) token = authSession.access_token;
+          var headers = { "apikey": SB_KEY, "Authorization": "Bearer " + token, "Content-Type": "application/json" };
+          if (opts.prefer) headers["Prefer"] = opts.prefer;
+          return fetch(SB_URL + "/rest/v1/" + path, {
+            method: opts.method || "GET",
+            headers: headers,
+            body: opts.body ? JSON.stringify(opts.body) : undefined
+          }).then(function (res) {
+            if (!res.ok) throw new Error("Supabase HTTP " + res.status);
+            return res.status === 204 ? null : res.json().catch(function () { return null; });
+          });
+        }
+        /* An expired access token is refreshed first, so a long-lived
+           admin session keeps saving without asking for a new sign-in. */
+        if (opts.auth && authSession && authSession.refresh_token && !authSessionValid()) {
+          return authRefreshSession().then(doFetch, doFetch);
+        }
+        return doFetch();
+      }
+
+      /* ---------------- Supabase Auth session ----------------
+         The owner's real sign-in (email + password, created in the
+         Supabase dashboard) lives here. The session is persisted in
+         localStorage so the owner stays signed in across visits on
+         the same browser; "Lock admin" signs out and clears it. */
+      var AUTH_STORAGE_KEY = "rattan-house-auth-v1";
+      var AUTH_EMAIL_KEY = "rattan-house-admin-email";
+      var authSession = null; /* { access_token, refresh_token, expires_at, user: { id, email } } */
+      var offlineUnlocked = false; /* true only when the offline hash fallback opened the admin */
+      function loadAuthSession() {
+        try {
+          var raw = localStorage.getItem(AUTH_STORAGE_KEY);
+          if (!raw) return null;
+          var s = JSON.parse(raw);
+          return s && typeof s.access_token === "string" && s.access_token ? s : null;
+        } catch (e) { return null; }
+      }
+      function saveAuthSession(s) {
+        authSession = s || null;
+        try {
+          if (s) localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(s));
+          else localStorage.removeItem(AUTH_STORAGE_KEY);
+        } catch (e) { /* session still applies for this visit */ }
+      }
+      function authSessionValid() {
+        return !!(authSession && authSession.access_token && authSession.expires_at && authSession.expires_at > Date.now() + 30000);
+      }
+      function authSessionFromResponse(data) {
+        if (!data || !data.access_token) return null;
+        return {
+          access_token: data.access_token,
+          refresh_token: data.refresh_token || "",
+          expires_at: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+          user: data.user ? { id: data.user.id || "", email: data.user.email || "" } : { id: "", email: "" }
+        };
+      }
+      function authErrorMessage(data, fallback) {
+        if (!data) return fallback;
+        return data.error_description || data.msg || data.message || (typeof data.error === "string" ? data.error : "") || fallback;
+      }
+      /* Sign in: POST /auth/v1/token?grant_type=password. A rejected
+         sign-in (HTTP error, e.g. wrong password) throws { authError };
+         a network failure throws { offline: true } so the gate can
+         offer the clearly-labelled offline fallback instead. */
+      function authSignIn(email, password) {
+        return fetch(SB_URL + "/auth/v1/token?grant_type=password", {
+          method: "POST",
+          headers: { "apikey": SB_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email, password: password })
         }).then(function (res) {
-          if (!res.ok) throw new Error("Supabase HTTP " + res.status);
-          return res.status === 204 ? null : res.json().catch(function () { return null; });
+          return res.json().catch(function () { return null; }).then(function (data) {
+            if (!res.ok) { var e1 = new Error(authErrorMessage(data, "Sign-in failed.")); e1.authError = true; throw e1; }
+            var s = authSessionFromResponse(data);
+            if (!s) { var e2 = new Error("Sign-in failed."); e2.authError = true; throw e2; }
+            return s;
+          });
+        }, function () { var e3 = new Error("network"); e3.offline = true; throw e3; });
+      }
+      function authRefreshSession() {
+        if (!authSession || !authSession.refresh_token) return Promise.reject(new Error("no refresh token"));
+        return fetch(SB_URL + "/auth/v1/token?grant_type=refresh_token", {
+          method: "POST",
+          headers: { "apikey": SB_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh_token: authSession.refresh_token })
+        }).then(function (res) {
+          return res.json().catch(function () { return null; }).then(function (data) {
+            if (!res.ok) throw new Error(authErrorMessage(data, "Session refresh failed."));
+            var s = authSessionFromResponse(data);
+            if (!s) throw new Error("Session refresh failed.");
+            saveAuthSession(s);
+            return s;
+          });
         });
       }
+      function authSignOutRemote() {
+        if (!authSession || !authSession.access_token) return Promise.resolve();
+        var token = authSession.access_token;
+        return fetch(SB_URL + "/auth/v1/logout", {
+          method: "POST",
+          headers: { "apikey": SB_KEY, "Authorization": "Bearer " + token, "Content-Type": "application/json" }
+        }).catch(function () { /* best effort — the local session is cleared regardless */ });
+      }
+      /* Change password for the signed-in owner: PUT /auth/v1/user. */
+      function authUpdatePassword(newPassword) {
+        function doUpdate() {
+          return fetch(SB_URL + "/auth/v1/user", {
+            method: "PUT",
+            headers: { "apikey": SB_KEY, "Authorization": "Bearer " + authSession.access_token, "Content-Type": "application/json" },
+            body: JSON.stringify({ password: newPassword })
+          }).then(function (res) {
+            return res.json().catch(function () { return null; }).then(function (data) {
+              if (!res.ok) { var e = new Error(authErrorMessage(data, "Password change failed.")); e.authError = true; throw e; }
+              return data;
+            });
+          }, function () { var e2 = new Error("network"); e2.offline = true; throw e2; });
+        }
+        if (authSession && authSession.refresh_token && !authSessionValid()) {
+          return authRefreshSession().then(doUpdate, doUpdate);
+        }
+        return doUpdate();
+      }
+      authSession = loadAuthSession();
 
       var SB_CAT_IN = { gardens: "garden", balconies: "balcony", cafes: "cafe", garden: "garden", balcony: "balcony", cafe: "cafe" };
       var SB_CAT_OUT = { garden: "gardens", balcony: "balconies", cafe: "cafes" };
@@ -1682,10 +1807,10 @@
       }
       function setSourceLabel(txt) { var el = document.getElementById("statSource"); if (el) el.textContent = txt; }
 
-      /* Settings columns the STOREFRONT is allowed to read — the admin
-         password hash is deliberately NOT among them (it lives in its own
-         admin_lock table), so the password verifier is never downloaded
-         to visitors. Only the ?admin gate ever reads it (see requestAdmin). */
+      /* Settings columns the STOREFRONT is allowed to read. The offline
+         fallback password hash is not a database value at all — it lives
+         only in the browser's localStorage — so no verifier is ever
+         downloaded to visitors. */
       var SB_SETTINGS_COLS = "id,logo_text,logo_color,hero_image,hero_title,hero_subtitle,about_text,footer_text,whatsapp_number,hero_title_ar,hero_subtitle_ar,hero_badge,hero_badge_ar,collection_title,collection_title_ar,collection_subtitle,collection_subtitle_ar,about_title,about_title_ar,about_text_ar,about_text2,about_text2_ar,about_image,contact_title,contact_title_ar,contact_text,contact_text_ar,footer_text_ar";
       function sbFetchSettingsRow() {
         /* Explicit column list ONLY — never select=* on this row, so no
@@ -1722,39 +1847,39 @@
       function sbSaveProduct(p, isNew) {
         if (!sbReady) { toast("Offline — product kept in this browser only."); return; }
         if (isNew) {
-          sbRequest("products", { method: "POST", prefer: "return=representation", body: sbProductBody(p) }).then(function (rows) {
+          sbRequest("products", { method: "POST", prefer: "return=representation", auth: true, body: sbProductBody(p) }).then(function (rows) {
             var row = rows && rows[0];
             if (!row) return;
             var oldId = p.id;
             p.id = Number(row.id);
             p.code = "RH-" + String(row.id).padStart(2, "0");
             if (editingId === oldId) editingId = p.id;
-            sbRequest("products?id=eq." + row.id, { method: "PATCH", prefer: "return=minimal", body: { code: p.code } }).catch(function () {});
+            sbRequest("products?id=eq." + row.id, { method: "PATCH", prefer: "return=minimal", auth: true, body: { code: p.code } }).catch(function () {});
             persistData();
             renderAdmin();
             loadForm(p);
             renderGrid();
           }).catch(function () { toast("Couldn't reach Supabase — product kept in this browser only."); });
         } else {
-          sbRequest("products?id=eq." + p.id, { method: "PATCH", prefer: "return=minimal", body: sbProductBody(p) })
+          sbRequest("products?id=eq." + p.id, { method: "PATCH", prefer: "return=minimal", auth: true, body: sbProductBody(p) })
             .then(function () { toast("Saved to Supabase — live for all visitors."); })
             .catch(function () { toast("Couldn't sync to Supabase — change kept in this browser only."); });
         }
       }
       function sbDeleteProduct(id) {
         if (!sbReady) { toast("Offline — delete kept in this browser only."); return; }
-        sbRequest("products?id=eq." + id, { method: "DELETE", prefer: "return=minimal" })
+        sbRequest("products?id=eq." + id, { method: "DELETE", prefer: "return=minimal", auth: true })
           .catch(function () { toast("Couldn't delete on Supabase — it may reappear on reload."); });
       }
       var sbSettingsTimer = null;
       function pushSbSettings() {
         if (!sbReady) return;
         clearTimeout(sbSettingsTimer);
-        sbRequest("site_settings?id=eq.1", { method: "PATCH", prefer: "return=minimal", body: sbSettingsBody(true) })
+        sbRequest("site_settings?id=eq.1", { method: "PATCH", prefer: "return=minimal", auth: true, body: sbSettingsBody(true) })
           .catch(function () {
             /* Secondary columns not in the table yet (ALTER TABLE not run):
                retry with the legacy columns so English settings still sync. */
-            return sbRequest("site_settings?id=eq.1", { method: "PATCH", prefer: "return=minimal", body: sbSettingsBody(false) });
+            return sbRequest("site_settings?id=eq.1", { method: "PATCH", prefer: "return=minimal", auth: true, body: sbSettingsBody(false) });
           })
           .catch(function () { toast("Couldn't sync settings to Supabase — kept in this browser only."); });
       }
@@ -1763,32 +1888,16 @@
         clearTimeout(sbSettingsTimer);
         sbSettingsTimer = setTimeout(pushSbSettings, 900);
       }
-      /* The admin password hash lives in its OWN table, "admin_lock"
-         (row id=1, column pass_hash) — never in the publicly readable
-         site_settings row, and the storefront never queries this table.
-         Only the ?admin gate reads it (once, when the owner opens the
-         gate) and only a password create/change writes it. Resolves true
-         when the hash reached the database (or Supabase was never
-         connected and the browser copy is all there is). */
-      function pushAdminPass() {
-        if (!DATA.adminPass) return Promise.resolve(false);
-        if (!sbReady) return Promise.resolve(true);
-        return sbRequest("admin_lock", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: { id: 1, pass_hash: DATA.adminPass } })
-          .then(function () { return true; })
-          .catch(function () { return false; });
-      }
-      function fetchRemotePass() {
-        return sbRequest("admin_lock?select=pass_hash&id=eq.1")
-          .then(function (rows) {
-            if (Array.isArray(rows) && rows.length && typeof rows[0].pass_hash === "string" && rows[0].pass_hash) return rows[0].pass_hash;
-            return "";
-          })
-          .catch(function () { return ""; });
-      }
+      /* The offline fallback password hash is NEVER synced anywhere:
+         it lives only in this browser's localStorage copy of DATA
+         (DATA.adminPass). No table holds it and nothing fetches it, so
+         no visitor can ever download the verifier. Real sign-in is
+         Supabase Auth; the hash only gates the dashboard locally when
+         Auth cannot be reached. */
       function sbReplaceAll() {
         if (!sbReady) { toast("Offline — catalogue replaced in this browser only."); return; }
         var bodies = DATA.products.map(sbProductBody);
-        sbRequest("products", { method: "POST", prefer: "return=representation", body: bodies }).then(function (rows) {
+        sbRequest("products", { method: "POST", prefer: "return=representation", auth: true, body: bodies }).then(function (rows) {
           if (!Array.isArray(rows) || !rows.length) return;
           var keep = rows.map(function (r) { return Number(r.id); });
           var products = [];
@@ -1798,7 +1907,7 @@
           loadForm(null);
           renderAdmin();
           renderGrid();
-          return sbRequest("products?id=not.in.(" + keep.join(",") + ")", { method: "DELETE", prefer: "return=minimal" });
+          return sbRequest("products?id=not.in.(" + keep.join(",") + ")", { method: "DELETE", prefer: "return=minimal", auth: true });
         }).catch(function () { toast("Couldn't sync the full catalogue to Supabase."); });
       }
 
@@ -2396,43 +2505,73 @@
         if (!quiet) toast("Site settings saved — live on the storefront.");
       }
 
-      /* ---------------- Admin access (hidden link + password) ---------------- */
-      var ADMIN_SESSION_KEY = "rattan-house-admin";
+      /* ---------------- Admin access (hidden link + Supabase Auth) ---------------- */
+      var ADMIN_SESSION_KEY = "rattan-house-admin"; /* offline-fallback unlock flag (this tab only) */
+      var gateOffline = false; /* true once Auth proved unreachable and the hash fallback is showing */
       function adminUnlocked() {
+        if (authSessionValid() || offlineUnlocked) return true;
         try { return sessionStorage.getItem(ADMIN_SESSION_KEY) === "1"; } catch (e) { return false; }
       }
       function requestAdmin() {
-        if (adminUnlocked()) { showAdmin(); return; }
-        /* The password hash lives in Supabase: fetch it BEFORE deciding
-           whether this is a first-time setup or a normal login, so a new
-           browser/device never asks the owner to "create" a password that
-           already exists. The browser copy stays as the offline fallback. */
-        document.getElementById("gateTitle").textContent = "Admin access";
-        document.getElementById("gateDesc").textContent = "Checking the saved password…";
-        document.getElementById("gateError").textContent = "";
-        document.getElementById("adminGate").classList.add("open");
-        var done = false;
-        var finish = function () { if (!done) { done = true; showGateForm(); } };
-        fetchRemotePass().then(function (remoteHash) {
-          if (remoteHash) {
-            DATA.adminPass = remoteHash;
-            persistData();
-            sbReady = true;
-          }
-          finish();
-        });
-        setTimeout(finish, 3500); /* never trap the owner behind a slow network */
+        /* A persisted Supabase Auth session reopens the dashboard
+           straight away — refresh and repeat visits stay signed in. */
+        if (authSessionValid()) { showAdmin(); return; }
+        if (authSession && authSession.refresh_token) {
+          document.getElementById("gateTitle").textContent = "Admin access";
+          document.getElementById("gateDesc").textContent = "Restoring your sign-in…";
+          document.getElementById("gateError").textContent = "";
+          document.getElementById("gateOfflineBadge").classList.add("hidden");
+          document.getElementById("gateEmailWrap").classList.remove("hidden");
+          document.getElementById("adminGate").classList.add("open");
+          authRefreshSession().then(function () { closeGate(); showAdmin(); }, function () {
+            saveAuthSession(null);
+            showGateForm();
+          });
+          return;
+        }
+        if (adminUnlocked()) { offlineUnlocked = true; showAdmin(); return; }
+        showGateForm();
       }
       function showGateForm() {
-        var setup = !DATA.adminPass;
-        document.getElementById("gateTitle").textContent = setup ? "Set up admin access" : "Admin access";
-        document.getElementById("gateDesc").textContent = setup
-          ? "No admin password is set yet. Choose one now — it is saved to the site database, so the same password works on every device and browser, and you can change it later from Site Settings."
-          : "Enter the admin password to open the dashboard.";
-        document.getElementById("gatePassLabel").textContent = setup ? "Choose a password" : "Password";
-        document.getElementById("gateSubmit").textContent = setup ? "Create password & unlock" : "Unlock";
-        document.getElementById("gateConfirmWrap").classList.toggle("hidden", !setup);
+        gateOffline = false;
+        document.getElementById("gateOfflineBadge").classList.add("hidden");
+        document.getElementById("gateEmailWrap").classList.remove("hidden");
+        document.getElementById("gateTitle").textContent = "Admin access";
+        document.getElementById("gateDesc").textContent = "Sign in with your admin email and password to open the dashboard.";
+        document.getElementById("gatePassLabel").textContent = "Password";
+        var btn = document.getElementById("gateSubmit");
+        btn.textContent = "Sign in"; btn.disabled = false;
+        document.getElementById("gateConfirmWrap").classList.add("hidden");
         document.getElementById("gateError").textContent = "";
+        var emailEl = document.getElementById("gateEmail");
+        var hasEmail = false;
+        if (emailEl) {
+          if (!emailEl.value) { try { emailEl.value = localStorage.getItem(AUTH_EMAIL_KEY) || ""; } catch (e) {} }
+          hasEmail = !!emailEl.value;
+        }
+        document.getElementById("gatePass").value = "";
+        document.getElementById("gatePass2").value = "";
+        document.getElementById("adminGate").classList.add("open");
+        setTimeout(function () { var f = document.getElementById(hasEmail ? "gatePass" : "gateEmail"); if (f) f.focus(); }, 60);
+      }
+      /* Offline fallback: shown ONLY when Supabase Auth cannot be
+         reached (network error on sign-in). The old browser password
+         hash gates the dashboard for this visit, and the badge in the
+         gate labels it clearly as offline mode. */
+      function showGateOfflineForm(reason) {
+        gateOffline = true;
+        document.getElementById("gateOfflineBadge").classList.remove("hidden");
+        document.getElementById("gateEmailWrap").classList.add("hidden");
+        var setup = !DATA.adminPass;
+        document.getElementById("gateTitle").textContent = setup ? "Set up offline access" : "Admin access — offline";
+        document.getElementById("gateDesc").textContent = setup
+          ? "No offline password is saved in this browser yet. Choose one to open the dashboard while offline — your real sign-in stays your Supabase Auth email and password."
+          : "Enter the offline password saved in this browser to open the dashboard.";
+        document.getElementById("gatePassLabel").textContent = setup ? "Choose an offline password" : "Offline password";
+        var btn = document.getElementById("gateSubmit");
+        btn.textContent = setup ? "Create offline password & unlock" : "Unlock (offline)"; btn.disabled = false;
+        document.getElementById("gateConfirmWrap").classList.toggle("hidden", !setup);
+        document.getElementById("gateError").textContent = reason || "";
         document.getElementById("gatePass").value = "";
         document.getElementById("gatePass2").value = "";
         document.getElementById("adminGate").classList.add("open");
@@ -2628,6 +2767,35 @@
         e.preventDefault();
         var v = document.getElementById("gatePass").value;
         var errEl = document.getElementById("gateError");
+        if (!gateOffline) {
+          /* Primary path: real Supabase Auth sign-in (email + password). */
+          var email = document.getElementById("gateEmail").value.trim();
+          if (!email || email.indexOf("@") < 0) { errEl.textContent = "Please enter your admin email."; document.getElementById("gateEmail").focus(); return; }
+          if (!v) { errEl.textContent = "Please enter your password."; document.getElementById("gatePass").focus(); return; }
+          var sBtn = document.getElementById("gateSubmit");
+          sBtn.disabled = true; sBtn.textContent = "Signing in…";
+          errEl.textContent = "";
+          authSignIn(email, v).then(function (session) {
+            saveAuthSession(session);
+            offlineUnlocked = false;
+            try { localStorage.setItem(AUTH_EMAIL_KEY, email); sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (err) {}
+            sBtn.disabled = false; sBtn.textContent = "Sign in";
+            closeGate();
+            showAdmin();
+            toast("Welcome back — signed in as " + (session.user.email || email) + ".");
+          }, function (err) {
+            sBtn.disabled = false; sBtn.textContent = "Sign in";
+            if (err && err.offline) {
+              /* Auth unreachable (network error): offer the offline fallback, clearly labelled. */
+              showGateOfflineForm("Could not reach Supabase sign-in — check your connection, or continue in offline mode below.");
+            } else {
+              errEl.textContent = /invalid/i.test(err && err.message ? err.message : "") ? "Wrong email or password — please try again." : ((err && err.message) || "Sign-in failed — please try again.");
+              document.getElementById("gatePass").select();
+            }
+          });
+          return;
+        }
+        /* Offline fallback path: the old browser password hash. */
         if (!DATA.adminPass) {
           /* First run on this browser: the owner creates the password here.
              Nothing credential-like ships in the page source. */
@@ -2640,19 +2808,19 @@
             errEl.textContent = "Could not save the password in this browser (storage is blocked or full). Free up space or allow site data, then try again.";
             return;
           }
+          offlineUnlocked = true;
           try { sessionStorage.setItem(ADMIN_SESSION_KEY, "1"); } catch (err) {}
           closeGate();
           showAdmin();
-          pushAdminPass().then(function (ok) {
-            toast(ok ? "Admin password created and saved to the site — it works on any device." : "Password created in this browser, but Supabase sync failed — check the admin_lock table / connection.");
-          });
+          toast("Offline mode — offline password created in this browser. Your real sign-in is still your Supabase Auth email and password.");
           return;
         }
         if (hashPass(v) === DATA.adminPass) {
+          offlineUnlocked = true;
           try { sessionStorage.setItem(ADMIN_SESSION_KEY, "1"); } catch (err) {}
           closeGate();
           showAdmin();
-          toast("Welcome back — admin unlocked.");
+          toast("Offline mode — admin unlocked with the browser password.");
         } else {
           errEl.textContent = "Wrong password — please try again.";
           document.getElementById("gatePass").select();
@@ -2660,9 +2828,15 @@
       });
       document.getElementById("gateCancel").addEventListener("click", function () { closeGate(); showStore(); });
       document.getElementById("btnLock").addEventListener("click", function () {
+        /* Sign out of Supabase Auth too, and drop the persisted session
+           so the next visit asks for email + password again. */
+        authSignOutRemote();
+        saveAuthSession(null);
+        offlineUnlocked = false;
+        gateOffline = false;
         try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (err) {}
         showStore();
-        toast("Admin locked.");
+        toast("Signed out — admin locked.");
       });
 
       /* ---------------- Site settings events ---------------- */
@@ -2725,13 +2899,26 @@
         var p2 = document.getElementById("sNewPass2").value;
         if (!p1 || p1.length < 6) { toast("Password must be at least 6 characters."); return; }
         if (p1 !== p2) { toast("The two passwords do not match."); return; }
+        if (authSession && authSession.access_token) {
+          /* Signed in: change the password on the Supabase Auth account
+             itself (PUT /auth/v1/user), so the new password is the one
+             used at the next sign-in, on any device. */
+          authUpdatePassword(p1).then(function () {
+            document.getElementById("sNewPass").value = "";
+            document.getElementById("sNewPass2").value = "";
+            toast("Password changed — use the new password the next time you sign in.");
+          }, function (err) {
+            if (err && err.offline) toast("Couldn't reach Supabase — password NOT changed. Check your connection and try again.");
+            else toast((err && err.message) || "Password change failed.");
+          });
+          return;
+        }
+        /* Offline mode: only the browser fallback password can change. */
         DATA.adminPass = hashPass(p1);
         if (!persistData()) { toast("Could not save the new password in this browser (storage blocked or full) — password NOT changed."); return; }
         document.getElementById("sNewPass").value = "";
         document.getElementById("sNewPass2").value = "";
-        pushAdminPass().then(function (ok) {
-          toast(ok ? "Admin password changed and saved to the site." : "Password changed in this browser, but Supabase sync failed.");
-        });
+        toast("Offline password changed in this browser. Your Supabase Auth password is unchanged.");
       });
       var settingsResetArmed = false;
       document.getElementById("btnResetSettings").addEventListener("click", function () {
