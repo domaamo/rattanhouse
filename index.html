@@ -9,9 +9,11 @@
          browser restoring the previous scroll position, as early as
          possible — before first paint. */
       try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
-      /* Mark that JavaScript is running: the scroll-reveal pre-state
-         (invisible until revealed) is only ever applied under html.js,
-         so content can never be stuck hidden if scripts fail. */
+      /* Mark that JavaScript is running. The scroll-reveal pre-state
+         (shifted down until revealed) is applied only under
+         html.reveal-on, a class the reveal script itself adds at the
+         moment it creates its IntersectionObserver — so content can
+         never be stuck offset if scripts fail before that point. */
       document.documentElement.classList.add("js");
       /* Theme: apply the visitor's saved choice before first paint; on a
          first visit fall back to the device's own light/dark preference.
@@ -734,17 +736,28 @@
       .marquee-group span { font-weight: 800; font-size: .95rem; white-space: nowrap; padding: 0 1.1rem; letter-spacing: .01em; }
       .marquee-group i { font-style: normal; color: var(--gold); opacity: .9; }
       @keyframes marqueeMove { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-      /* --- Scroll reveal (fade + slide-up) ---
-         Elements rest in their natural, fully visible state. The
-         observer adds .in as an element approaches the viewport —
-         including elements already on screen at first load, on
-         desktop and mobile alike — and the keyframe (fill-mode
-         backwards) plays the fade + slide-up from that moment.
-         Because the resting state is visible, content can never be
-         stuck hidden if the observer is interrupted: worst case a
-         section simply appears without the animation. */
-      .reveal.in { animation: revealIn .7s cubic-bezier(.22,.8,.3,1) backwards; animation-delay: var(--rd, 0s); }
-      @keyframes revealIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+      /* --- Scroll reveal (slide-up) ---
+         The script that runs the reveal arms it by adding .reveal-on
+         to <html> at the moment the observer is created, and only
+         then does the pre-state below apply: elements start shifted
+         down, and adding .in transitions them up into place exactly
+         once. Opacity is deliberately never touched — an element is
+         never invisible, only a few pixels low — so it can never
+         flash on screen, vanish and re-enter (the old keyframe
+         design restarted from opacity 0 on elements that were
+         already visible, and its load-time triggers fired before
+         first paint, so desktop looked static), and every control
+         stays operable at all times. If the script fails before
+         arming, no pre-state is ever applied and all content simply
+         shows. The transition runs identically on desktop and
+         mobile; once it finishes the script strips the reveal
+         classes, restoring the element's own base styles (card
+         hover transitions included). */
+      html.reveal-on .reveal { transform: translateY(28px); }
+      html.reveal-on .reveal.in {
+        transform: translateY(0);
+        transition: transform .6s cubic-bezier(.22,.8,.3,1) var(--rd, 0s);
+      }
       /* Heavy ambient motion pauses while the tab is hidden. */
       html.motion-paused .hero-bg img,
       html.motion-paused .hero-leaves span,
@@ -833,7 +846,7 @@
       @media (prefers-reduced-motion: reduce) {
         .hero-bg img, .hero-leaves span { animation: none !important; }
         .hero-leaves { display: none; }
-        .reveal.in { animation: none; }
+        html.reveal-on .reveal { transform: none; transition: none; }
         .card-media img { transition: none; }
         .card:hover .card-media img { transform: none; }
       }
@@ -2767,14 +2780,31 @@
       var btnNewToolbar = document.getElementById("btnNewToolbar");
       if (btnNewToolbar) btnNewToolbar.addEventListener("click", function () { document.getElementById("btnNewTop").click(); });
 
-      /* ---------------- Scroll reveal ---------------- */
+      /* ---------------- Scroll reveal ----------------
+         Arm the pre-state (html.reveal-on) in the same breath as the
+         observer is created: from this line on, .reveal elements sit
+         slightly low until markIn transitions them up into place —
+         exactly once, the first time they approach the viewport,
+         identically on desktop and mobile. The rootMargin starts the
+         entrance just before the element reaches the fold, so it is
+         already gliding in as it appears. */
       var revealIO = null;
       if ("IntersectionObserver" in window) {
+        document.documentElement.classList.add("reveal-on");
         revealIO = new IntersectionObserver(function (entries) {
           entries.forEach(function (en) {
-            if (en.isIntersecting) { en.target.classList.add("in"); revealIO.unobserve(en.target); }
+            if (en.isIntersecting) { markIn(en.target); revealIO.unobserve(en.target); }
           });
-        }, { threshold: 0.08, rootMargin: "0px 0px -6% 0px" });
+        }, { threshold: 0.05, rootMargin: "0px 0px 10% 0px" });
+      }
+      /* Transition the element in, then strip the reveal classes once
+         the entrance (delay + duration) has had time to finish, so the
+         element returns to its exact base styles — card hover
+         transitions included — and can never be hidden or replayed. */
+      function markIn(el) {
+        if (el.classList.contains("in")) return;
+        el.classList.add("in");
+        setTimeout(function () { el.classList.remove("reveal", "in"); }, 1500);
       }
       function observeReveals(root) {
         (root || document).querySelectorAll(".reveal:not(.in)").forEach(function (el) {
@@ -2786,7 +2816,7 @@
       function revealInView() {
         document.querySelectorAll(".reveal:not(.in)").forEach(function (el) {
           var r = el.getBoundingClientRect();
-          if (r.top < window.innerHeight + 120 && r.bottom > -120) el.classList.add("in");
+          if (r.top < window.innerHeight + 120 && r.bottom > -120) markIn(el);
         });
       }
 
@@ -3419,11 +3449,17 @@
         el.style.setProperty("--rd", (i * 0.06) + "s");
       });
       observeReveals(document);
-      revealInView();
+      /* First-screen entrance: wait two frames so the offset pre-state
+         has actually painted, then transition whatever is on screen
+         up into place — this is what makes the load animation visible
+         on desktop instead of finishing unseen before the first
+         paint. The observer covers the same elements on its own;
+         this sweep is the guarantee, not the mechanism. */
+      requestAnimationFrame(function () { requestAnimationFrame(revealInView); });
       /* Safety sweep: anything that reaches the screen shortly after
          load is revealed even if an observer callback was interrupted;
          below-fold content keeps its scroll-triggered reveal. */
-      setTimeout(revealInView, 1400);
+      setTimeout(revealInView, 1800);
       /* Pause the ambient motion (falling leaves, hero zoom, ticker)
          while the tab is in the background, resume on return. */
       document.addEventListener("visibilitychange", function () {
