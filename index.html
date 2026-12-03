@@ -395,28 +395,45 @@
       .gold-rule::before { content: ""; position: absolute; inset-inline-start: -14px; top: -2.5px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
     </style>
     <style>
-      /* ---------- Toolbar ---------- */
+      /* ---------- Toolbar (FIXED under the header) ----------
+         Truly fixed: pinned directly under the sticky header and visible
+         in the exact same spot at all times, wherever the visitor has
+         scrolled to — hero, collection, about or footer. Kept compact
+         (slim padding, small controls) so it covers as little content
+         as possible on mobile and desktop. */
       .toolbar {
-        position: sticky; top: calc(var(--header-h, 68px) + 10px); z-index: 50;
-        background: color-mix(in srgb, var(--bg-soft) 88%, transparent);
+        position: fixed; top: var(--header-h, 68px); left: 50%; transform: translateX(-50%);
+        width: min(1180px, calc(100% - 1rem)); z-index: 55;
+        background: color-mix(in srgb, var(--bg-soft) 92%, transparent);
         backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-        border: 1px solid var(--line); border-radius: 20px;
-        padding: .8rem; display: grid; gap: .7rem; margin-bottom: 1.6rem;
+        border: 1px solid var(--line); border-radius: 16px;
+        padding: .5rem .6rem; display: grid; gap: .45rem; margin-bottom: 0;
         box-shadow: var(--shadow);
       }
-      @media (min-width: 860px) { .toolbar { grid-template-columns: 1fr auto; align-items: center; } }
+      @media (min-width: 860px) { .toolbar { grid-template-columns: 1fr auto; align-items: center; width: min(1180px, calc(100% - 2rem)); } }
+      /* Reserve the fixed bar's height inside the collection flow so the
+         grid never slides underneath it, and keep anchored sections clear
+         of header + bar when jumped to from the nav. */
+      #collection { scroll-margin-top: calc(var(--header-h, 68px) + 152px); }
+      #about, #contact { scroll-margin-top: calc(var(--header-h, 68px) + 152px); }
+      #collection .count-line { margin-top: 8.8rem; }
+      @media (min-width: 860px) {
+        #collection { scroll-margin-top: calc(var(--header-h, 68px) + 76px); }
+        #about, #contact { scroll-margin-top: calc(var(--header-h, 68px) + 76px); }
+        #collection .count-line { margin-top: 4.4rem; }
+      }
       .search-wrap { position: relative; }
       .search-wrap svg { position: absolute; inset-inline-start: .85rem; top: 50%; transform: translateY(-50%); color: var(--ink-faint); pointer-events: none; }
       .search-wrap input {
         width: 100%; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
-        border-radius: 999px; padding: .6rem 1rem .6rem 2.6rem; font: inherit; font-size: .98rem;
+        border-radius: 999px; padding: .48rem 1rem .48rem 2.6rem; font: inherit; font-size: .95rem; min-height: 2.1rem;
       }
-      [dir="rtl"] .search-wrap input { padding: .6rem 2.6rem .6rem 1rem; }
+      [dir="rtl"] .search-wrap input { padding: .48rem 2.6rem .48rem 1rem; }
       .search-wrap input:focus { outline: 2px solid var(--gold); outline-offset: 1px; border-color: transparent; }
       .toolbar-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
       .chip {
         border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft);
-        border-radius: 999px; padding: .42rem 1rem; font-weight: 700; font-size: .9rem;
+        border-radius: 999px; padding: .32rem .8rem; font-weight: 700; font-size: .86rem; min-height: 2rem;
       }
       .chip:hover { border-color: var(--gold); color: var(--ink); }
       .chip.on { background: var(--olive); border-color: var(--olive); color: #fdfcf6; }
@@ -424,7 +441,7 @@
       .sort-wrap label { font-size: .86rem; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
       .sort-wrap select {
         border: 1px solid var(--line); background: var(--surface); color: var(--ink);
-        border-radius: 999px; padding: .42rem .8rem; font: inherit; font-size: .9rem; font-weight: 700;
+        border-radius: 999px; padding: .32rem .7rem; font: inherit; font-size: .86rem; font-weight: 700; min-height: 2rem;
       }
       .count-line { text-align: center; color: var(--ink-faint); font-size: .9rem; font-weight: 700; margin: 0 0 1.2rem; }
 
