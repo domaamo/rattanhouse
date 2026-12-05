@@ -33,6 +33,20 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
     <style>
+      /* Readex Pro — the site's Arabic typeface (chosen by the owner).
+         Only Google Fonts' Arabic subset is registered, restricted by
+         unicode-range to Arabic codepoints, so Arabic text everywhere
+         (headings, products, buttons, the ticker, the Arabic admin UI)
+         renders in Readex Pro while Latin text — the Rattan House
+         logo, prices, English copy — keeps the fonts it already uses:
+         a character outside the Arabic ranges simply falls through to
+         the next font in each stack. Weights 400/500/600/700. */
+      @font-face { font-family: "Readex Pro"; font-style: normal; font-weight: 400; font-display: swap; src: url(https://fonts.gstatic.com/s/readexpro/v27/SLXYc1bJ7HE5YDoGPuzj_dh8uc7wUy8ZQQyX2Iw1ZEzMhQ.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1; }
+      @font-face { font-family: "Readex Pro"; font-style: normal; font-weight: 500; font-display: swap; src: url(https://fonts.gstatic.com/s/readexpro/v27/SLXYc1bJ7HE5YDoGPuzj_dh8uc7wUy8ZQQyX2Iw1ZEzMhQ.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1; }
+      @font-face { font-family: "Readex Pro"; font-style: normal; font-weight: 600; font-display: swap; src: url(https://fonts.gstatic.com/s/readexpro/v27/SLXYc1bJ7HE5YDoGPuzj_dh8uc7wUy8ZQQyX2Iw1ZEzMhQ.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1; }
+      @font-face { font-family: "Readex Pro"; font-style: normal; font-weight: 700; font-display: swap; src: url(https://fonts.gstatic.com/s/readexpro/v27/SLXYc1bJ7HE5YDoGPuzj_dh8uc7wUy8ZQQyX2Iw1ZEzMhQ.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1; }
+    </style>
+    <style>
       :root {
         color-scheme: light;
         --bg: #f6f0e2;
@@ -57,8 +71,8 @@
         --shadow-lg: 0 24px 60px rgba(84, 66, 32, .22);
         --radius: 18px;
         --header-h: 68px;
-        --serif: "Playfair Display", "Tajawal", Georgia, serif;
-        --sans: "Tajawal", "Segoe UI", Tahoma, sans-serif;
+        --serif: "Playfair Display", "Readex Pro", "Tajawal", Georgia, serif;
+        --sans: "Readex Pro", "Tajawal", "Segoe UI", Tahoma, sans-serif;
       }
       /* Dark palette. Two triggers share it: the header toggle sets
          data-theme="dark" on <html> (saved choice), and — when no choice
@@ -675,6 +689,7 @@
       .logo-preview { display: flex; align-items: center; justify-content: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1rem; margin-bottom: 1rem; overflow: hidden; }
       .color-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
       .color-row input[type="color"] { width: 52px; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; }
+      .color-row .color-code { width: 96px; flex: none; text-align: center; direction: ltr; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .9rem; letter-spacing: .02em; }
       .swatch { width: 34px; height: 34px; min-height: 0; border-radius: 50%; border: 2px solid var(--line); padding: 0; flex: none; }
       .swatch.on { border-color: var(--ink); }
       .hero-pick-preview { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-bottom: .95rem; background: var(--surface-2); }
@@ -728,8 +743,12 @@
       /* --- Ticker strip under the hero: plain page background, the
          moving text framed between two thin lines, no fill colour.
          It moves at every width and never pauses on hover; the loop
-         duration comes from the admin setting (--ticker-dur). --- */
-      .gold-marquee { background: transparent; color: var(--olive-deep); overflow: hidden; padding: .55rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; z-index: 3; }
+         duration comes from the admin setting (--ticker-dur). The
+         strip is always LTR-anchored (even on the Arabic page) and
+         the script fills the track with two identical halves, each
+         wide enough to cover the strip, so the -50% loop is seamless
+         and the strip is never empty. --- */
+      .gold-marquee { background: transparent; color: var(--olive-deep); overflow: hidden; padding: .55rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); position: relative; z-index: 3; direction: ltr; }
       .marquee-track { display: flex; width: max-content; direction: ltr; animation: marqueeMove var(--ticker-dur, 36s) linear infinite; will-change: transform; }
       .gold-marquee:hover .marquee-track { animation-play-state: running; }
       .marquee-group { display: flex; flex: none; align-items: center; }
@@ -914,7 +933,7 @@
       </section>
 
 
-      <div class="gold-marquee" aria-label="Highlights"><div class="marquee-track"><div class="marquee-group"><span data-i18n="marqueeText">100% natural rattan • Delivery to every governorate • Handmade</span><i>✦</i><span data-i18n="marqueeText">100% natural rattan • Delivery to every governorate • Handmade</span><i>✦</i><span data-i18n="marqueeText">100% natural rattan • Delivery to every governorate • Handmade</span><i>✦</i></div><div class="marquee-group" aria-hidden="true"><span data-i18n="marqueeText">100% natural rattan • Delivery to every governorate • Handmade</span><i>✦</i><span data-i18n="marqueeText">100% natural rattan • Delivery to every governorate • Handmade</span><i>✦</i><span data-i18n="marqueeText">100% natural rattan • Delivery to every governorate • Handmade</span><i>✦</i></div></div></div>
+      <div class="gold-marquee" aria-label="Highlights"><div class="marquee-track" id="marqueeTrack"><div class="marquee-group"><span data-i18n="marqueeText">100% natural rattan • Delivery to every governorate • Handmade</span><i>✦</i><span data-i18n="marqueeText">100% natural rattan • Delivery to every governorate • Handmade</span><i>✦</i><span data-i18n="marqueeText">100% natural rattan • Delivery to every governorate • Handmade</span><i>✦</i></div><div class="marquee-group" aria-hidden="true"><span data-i18n="marqueeText">100% natural rattan • Delivery to every governorate • Handmade</span><i>✦</i><span data-i18n="marqueeText">100% natural rattan • Delivery to every governorate • Handmade</span><i>✦</i><span data-i18n="marqueeText">100% natural rattan • Delivery to every governorate • Handmade</span><i>✦</i></div></div></div>
       <section class="features" aria-label="Why Rattan House">
         <div class="features-in">
           <div class="feature">
@@ -1398,18 +1417,25 @@
                 <p class="hint">بتظهر تحت الكلمة الرئيسية — زي «House».</p>
               </div>
             </div>
-            <div class="field">
-              <label>لون الشعار</label>
-              <div class="color-row">
-                <input type="color" id="sLogoColor" value="#bf9b45" aria-label="اختيار لون الشعار" />
-                <button class="swatch" type="button" data-logo-color="#bf9b45" style="background:#bf9b45" aria-label="ذهبي"></button>
-                <button class="swatch" type="button" data-logo-color="#5e6b47" style="background:#5e6b47" aria-label="زيتوني"></button>
-                <button class="swatch" type="button" data-logo-color="#8a6844" style="background:#8a6844" aria-label="بني خشبي"></button>
-                <button class="swatch" type="button" data-logo-color="#2d271e" style="background:#2d271e" aria-label="داكن"></button>
-                <button class="swatch" type="button" data-logo-color="#fdfcf6" style="background:#fdfcf6" aria-label="أبيض كريمي"></button>
-                <button class="btn btn-ghost btn-sm" id="btnLogoGradient" type="button">التدرج الذهبي (الأصلي)</button>
+            <div class="settings-cols">
+              <div class="field">
+                <label for="sLogoColorLight">لون اللوجو في الوضع الفاتح</label>
+                <div class="color-row">
+                  <input type="color" id="sLogoColorLight" value="#bf9b45" aria-label="لون اللوجو في الوضع الفاتح" />
+                  <input type="text" class="color-code" id="sLogoColorLightCode" value="#bf9b45" maxlength="7" spellcheck="false" aria-label="كود لون اللوجو في الوضع الفاتح" />
+                  <button class="btn btn-ghost btn-sm" id="btnLogoLightReset" type="button">الذهبي الأصلي</button>
+                </div>
+                <p class="hint">لون نص اللوجو لما الموقع في الوضع الفاتح — الافتراضي هو الذهبي الحالي، وزر «الذهبي الأصلي» بيرجّعه.</p>
               </div>
-              <p class="hint">اختار أي لون، أو ارجع للتدرج الذهبي الأصلي.</p>
+              <div class="field">
+                <label for="sLogoColorDark">لون اللوجو في الوضع الداكن</label>
+                <div class="color-row">
+                  <input type="color" id="sLogoColorDark" value="#bf9b45" aria-label="لون اللوجو في الوضع الداكن" />
+                  <input type="text" class="color-code" id="sLogoColorDarkCode" value="#bf9b45" maxlength="7" spellcheck="false" aria-label="كود لون اللوجو في الوضع الداكن" />
+                  <button class="btn btn-ghost btn-sm" id="btnLogoDarkReset" type="button">الذهبي الأصلي</button>
+                </div>
+                <p class="hint">لون نص اللوجو لما الموقع في الوضع الداكن — الافتراضي هو الذهبي الحالي، وزر «الذهبي الأصلي» بيرجّعه.</p>
+              </div>
             </div>
           </fieldset>
         <fieldset class="settings-group">
@@ -1527,7 +1553,7 @@
       }
 
       var DEFAULT_SETTINGS = {
-        logoTop: "Rattan", logoBottom: "House", logoColor: "",
+        logoTop: "Rattan", logoBottom: "House", logoColor: "", logoColorLight: "", logoColorDark: "",
         heroImage: "pexels-hero-hq.jpg", aboutImage: "img-bf103ebea279.webp",
         heroTitleEn: "Woven for slow mornings<br />and <em>long evenings</em> outside",
         heroTitleAr: "مضفور يدوياً لصباحات هادئة<br />و<em>سهرات طويلة</em> في الهواء الطلق",
@@ -1557,6 +1583,8 @@
         if (!s || typeof s !== "object") return out;
         Object.keys(out).forEach(function (k) { if (typeof s[k] === "string") out[k] = s[k]; });
         if (!/^#[0-9a-fA-F]{6}$/.test(out.logoColor)) out.logoColor = "";
+        if (!/^#[0-9a-fA-F]{6}$/.test(out.logoColorLight)) out.logoColorLight = "";
+        if (!/^#[0-9a-fA-F]{6}$/.test(out.logoColorDark)) out.logoColorDark = "";
         return out;
       }
 
@@ -1785,7 +1813,7 @@
          see the ALTER TABLE SQL in the build report. Until that SQL runs,
          pushSbSettings() falls back to the legacy column set so the
          original sync keeps working. */
-      function sbSettingsBody(full) {
+      function sbSettingsBody(level) {
         var s = DATA.settings;
         var body = {
           logo_text: ((s.logoTop || "") + " " + (s.logoBottom || "")).trim(),
@@ -1797,7 +1825,7 @@
           footer_text: s.footerEn || "",
           whatsapp_number: DATA.whatsapp || ""
         };
-        if (full) {
+        if (level >= 1) {
           body.hero_title_ar = s.heroTitleAr || "";
           body.hero_subtitle_ar = s.heroLedeAr || "";
           body.hero_badge = s.heroBadgeEn || "";
@@ -1821,6 +1849,11 @@
           body.ticker_text_ar = s.tickerTextAr || "";
           body.ticker_speed = Number(s.tickerSpeed) || 36;
         }
+        if (level >= 2) {
+          /* Per-theme logo colours — present only after their ALTER TABLE runs. */
+          body.logo_color_light = s.logoColorLight || "";
+          body.logo_color_dark = s.logoColorDark || "";
+        }
         return body;
       }
       function applyRemoteSettings(row) {
@@ -1832,6 +1865,9 @@
           s.logoBottom = parts.slice(1).join(" ");
         }
         if (typeof row.logo_color === "string" && /^#[0-9a-fA-F]{6}$/.test(row.logo_color)) s.logoColor = row.logo_color;
+        /* Per-theme logo colours — present only after their ALTER TABLE runs. */
+        if (typeof row.logo_color_light === "string" && /^#[0-9a-fA-F]{6}$/.test(row.logo_color_light)) s.logoColorLight = row.logo_color_light;
+        if (typeof row.logo_color_dark === "string" && /^#[0-9a-fA-F]{6}$/.test(row.logo_color_dark)) s.logoColorDark = row.logo_color_dark;
         if (typeof row.hero_image === "string" && row.hero_image.trim()) s.heroImage = row.hero_image.trim();
         if (typeof row.hero_title === "string" && row.hero_title.trim()) s.heroTitleEn = row.hero_title;
         if (typeof row.hero_subtitle === "string" && row.hero_subtitle.trim()) s.heroLedeEn = row.hero_subtitle;
@@ -1868,7 +1904,8 @@
          fallback password hash is not a database value at all — it lives
          only in the browser's localStorage — so no verifier is ever
          downloaded to visitors. */
-      var SB_SETTINGS_COLS = "id,logo_text,logo_color,hero_image,hero_title,hero_subtitle,about_text,footer_text,whatsapp_number,hero_title_ar,hero_subtitle_ar,hero_badge,hero_badge_ar,collection_title,collection_title_ar,collection_subtitle,collection_subtitle_ar,about_title,about_title_ar,about_text_ar,about_text2,about_text2_ar,about_image,contact_title,contact_title_ar,contact_text,contact_text_ar,footer_text_ar,ticker_text,ticker_text_ar,ticker_speed";
+      var SB_SETTINGS_COLS = "id,logo_text,logo_color,hero_image,hero_title,hero_subtitle,about_text,footer_text,whatsapp_number,hero_title_ar,hero_subtitle_ar,hero_badge,hero_badge_ar,collection_title,collection_title_ar,collection_subtitle,collection_subtitle_ar,about_title,about_title_ar,about_text_ar,about_text2,about_text2_ar,about_image,contact_title,contact_title_ar,contact_text,contact_text_ar,footer_text_ar,ticker_text,ticker_text_ar,ticker_speed,logo_color_light,logo_color_dark";
+      var SB_SETTINGS_COLS_MID = "id,logo_text,logo_color,hero_image,hero_title,hero_subtitle,about_text,footer_text,whatsapp_number,hero_title_ar,hero_subtitle_ar,hero_badge,hero_badge_ar,collection_title,collection_title_ar,collection_subtitle,collection_subtitle_ar,about_title,about_title_ar,about_text_ar,about_text2,about_text2_ar,about_image,contact_title,contact_title_ar,contact_text,contact_text_ar,footer_text_ar,ticker_text,ticker_text_ar,ticker_speed";
       var SB_SETTINGS_COLS_LEGACY = "id,logo_text,logo_color,hero_image,hero_title,hero_subtitle,about_text,footer_text,whatsapp_number,hero_title_ar,hero_subtitle_ar,hero_badge,hero_badge_ar,collection_title,collection_title_ar,collection_subtitle,collection_subtitle_ar,about_title,about_title_ar,about_text_ar,about_text2,about_text2_ar,about_image,contact_title,contact_title_ar,contact_text,contact_text_ar,footer_text_ar";
       function sbFetchSettingsRow() {
         /* Explicit column list ONLY — never select=* on this row, so no
@@ -1881,7 +1918,10 @@
         return sbRequest("site_settings?select=" + SB_SETTINGS_COLS + "&id=eq.1")
           .then(pick)
           .catch(function () {
-            return sbRequest("site_settings?select=" + SB_SETTINGS_COLS_LEGACY + "&id=eq.1").then(pick).catch(function () { return null; });
+            return sbRequest("site_settings?select=" + SB_SETTINGS_COLS_MID + "&id=eq.1").then(pick)
+              .catch(function () {
+                return sbRequest("site_settings?select=" + SB_SETTINGS_COLS_LEGACY + "&id=eq.1").then(pick).catch(function () { return null; });
+              });
           });
       }
       function syncFromSupabase() {
@@ -1969,11 +2009,15 @@
       function pushSbSettings() {
         if (!sbReady) return;
         clearTimeout(sbSettingsTimer);
-        sbRequest("site_settings?id=eq.1", { method: "PATCH", prefer: "return=minimal", auth: true, body: sbSettingsBody(true) })
+        sbRequest("site_settings?id=eq.1", { method: "PATCH", prefer: "return=minimal", auth: true, body: sbSettingsBody(2) })
           .catch(function () {
-            /* Secondary columns not in the table yet (ALTER TABLE not run):
-               retry with the legacy columns so English settings still sync. */
-            return sbRequest("site_settings?id=eq.1", { method: "PATCH", prefer: "return=minimal", auth: true, body: sbSettingsBody(false) });
+            /* Newest columns not in the table yet (ALTER TABLE not run):
+               retry without the per-theme logo colours, then with the
+               legacy columns only, so the other settings still sync. */
+            return sbRequest("site_settings?id=eq.1", { method: "PATCH", prefer: "return=minimal", auth: true, body: sbSettingsBody(1) });
+          })
+          .catch(function () {
+            return sbRequest("site_settings?id=eq.1", { method: "PATCH", prefer: "return=minimal", auth: true, body: sbSettingsBody(0) });
           })
           .catch(function () { toast("الإعدادات ما اتحفظتش على الموقع — محفوظة على الجهاز ده بس."); });
       }
@@ -2293,11 +2337,12 @@
         document.documentElement.setAttribute("data-theme", next);
         try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* toggle still applies for this visit */ }
         syncThemeBtn();
+        applyLogoColor();
       }
       if (window.matchMedia) {
         var themeMq = window.matchMedia("(prefers-color-scheme: dark)");
         var onThemeMq = function (e) {
-          if (!storedTheme()) document.documentElement.setAttribute("data-theme", e.matches ? "dark" : "light");
+          if (!storedTheme()) { document.documentElement.setAttribute("data-theme", e.matches ? "dark" : "light"); applyLogoColor(); }
         };
         if (themeMq.addEventListener) themeMq.addEventListener("change", onThemeMq);
         else if (themeMq.addListener) themeMq.addListener(onThemeMq);
@@ -2341,6 +2386,7 @@
           document.getElementById("dOrder").href = waLink(t("orderMsg")(detail.product));
           document.getElementById("dCats").innerHTML = detail.product.cats.map(function (c) { return '<span class="tag">' + esc(catLabel(c)) + "</span>"; }).join("");
         }
+        buildTicker();
       }
 
       /* ---------------- Toast ---------------- */
@@ -2552,7 +2598,25 @@
       var TEXT_MAP = [["heroTitleEn", "heroTitle"], ["heroLedeEn", "heroLede"], ["heroBadgeEn", "heroBadge"], ["colTitleEn", "colTitle"], ["colSubEn", "colSub"], ["aboutTitleEn", "aboutTitle"], ["aboutP1En", "aboutP1"], ["aboutP2En", "aboutP2"], ["contactTitleEn", "contactTitle"], ["contactPEn", "contactP"], ["footerEn", "footerP"], ["tickerTextEn", "marqueeText"]];
       var SETTING_FIELDS = [["sLogoTop", "logoTop"], ["sLogoBottom", "logoBottom"], ["sHeroImage", "heroImage"], ["sAboutImage", "aboutImage"], ["sHeroTitleEn", "heroTitleEn"], ["sHeroTitleAr", "heroTitleAr"], ["sHeroLedeEn", "heroLedeEn"], ["sHeroLedeAr", "heroLedeAr"], ["sHeroBadgeEn", "heroBadgeEn"], ["sHeroBadgeAr", "heroBadgeAr"], ["sColTitleEn", "colTitleEn"], ["sColTitleAr", "colTitleAr"], ["sColSubEn", "colSubEn"], ["sColSubAr", "colSubAr"], ["sAboutTitleEn", "aboutTitleEn"], ["sAboutTitleAr", "aboutTitleAr"], ["sAboutP1En", "aboutP1En"], ["sAboutP1Ar", "aboutP1Ar"], ["sAboutP2En", "aboutP2En"], ["sAboutP2Ar", "aboutP2Ar"], ["sContactTitleEn", "contactTitleEn"], ["sContactTitleAr", "contactTitleAr"], ["sContactPEn", "contactPEn"], ["sContactPAr", "contactPAr"], ["sFooterEn", "footerEn"], ["sFooterAr", "footerAr"], ["sTickerEn", "tickerTextEn"], ["sTickerAr", "tickerTextAr"], ["sTickerSpeed", "tickerSpeed"]];
 
-      function applyLogoColor(color) {
+      /* The theme actually in effect: the data-theme attribute the
+         <head> script / toggle maintains, or the device preference
+         when no attribute is present. */
+      function effectiveTheme() {
+        var th = document.documentElement.getAttribute("data-theme");
+        if (th === "dark" || th === "light") return th;
+        return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+      }
+      /* The admin's chosen logo colour for one theme: the per-theme
+         setting wins, the older single logo colour is the fallback,
+         and "" means the original gold gradient. */
+      function logoColorFor(theme) {
+        var s = (typeof DATA !== "undefined" && DATA.settings) || {};
+        var c = theme === "dark" ? s.logoColorDark : s.logoColorLight;
+        if (!/^#[0-9a-fA-F]{6}$/.test(c || "")) c = s.logoColor;
+        return /^#[0-9a-fA-F]{6}$/.test(c || "") ? c : "";
+      }
+      function applyLogoColor() {
+        var color = logoColorFor(effectiveTheme());
         var solid = /^#[0-9a-fA-F]{6}$/.test(color || "");
         document.querySelectorAll(".brand-big, .brand-top, .brand-bottom").forEach(function (el) {
           if (solid) {
@@ -2589,7 +2653,7 @@
         document.querySelectorAll(".brand-bottom").forEach(function (el) { el.textContent = s.logoBottom || ""; });
         document.querySelectorAll(".brand-name").forEach(function (el) { el.textContent = fullName; });
         document.querySelectorAll(".brand, .contact-logo-text, .footer-logo-text").forEach(function (el) { el.setAttribute("aria-label", fullName); });
-        applyLogoColor(s.logoColor);
+        applyLogoColor();
         var heroImg = document.getElementById("heroImg");
         if (heroImg && s.heroImage) heroImg.src = photoSrc(s.heroImage);
         var aboutImg = document.getElementById("aboutImg");
@@ -2597,6 +2661,57 @@
         if (fullName) document.title = fullName + " — Rattan Garden & Outdoor Furniture";
         applyI18n();
       }
+
+      /* ---------------- Ticker: seamless, always-full loop ----------------
+         The track holds two identical halves. Each half repeats the
+         current text — a gold ✦ between copies, the strip's own
+         separator — as many times as needed to cover the strip's full
+         width, so while one copy slides out the next is already
+         entering: the strip is never empty and the -50% loop point is
+         invisible, in Arabic and English alike. Rebuilt whenever the
+         text, the language or the viewport width changes (admin edits
+         flow in through applySettings → applyI18n), and the loop
+         duration scales with the copies per half so the speed the
+         admin picked (slow / medium / fast) feels the same at any
+         width. It never pauses on hover — the CSS keeps it running. */
+      var tickerBuiltKey = "";
+      function buildTicker() {
+        var track = document.getElementById("marqueeTrack");
+        if (!track) return;
+        var dict = I18N[lang] || I18N.en || {};
+        var text = (typeof dict.marqueeText === "string" && dict.marqueeText.trim()) ? dict.marqueeText : (I18N.en.marqueeText || "");
+        var strip = track.parentNode;
+        var stripW = (strip && strip.clientWidth) || window.innerWidth || 0;
+        if (!stripW || !text) return;
+        var key = lang + "|" + stripW + "|" + text;
+        if (key === tickerBuiltKey && track.children.length) return;
+        var unit = "<span>" + esc(text) + "</span><i>✦</i>";
+        /* Measure one copy in place, then fill both halves with it. */
+        track.innerHTML = '<div class="marquee-group">' + unit + "</div>";
+        var unitW = track.firstChild ? track.firstChild.offsetWidth : 0;
+        if (!unitW) { tickerBuiltKey = ""; return; }
+        var perHalf = Math.max(2, Math.ceil(stripW / unitW) + 1);
+        var halfHtml = "";
+        for (var i = 0; i < perHalf; i++) halfHtml += unit;
+        track.innerHTML =
+          '<div class="marquee-group">' + halfHtml + "</div>" +
+          '<div class="marquee-group" aria-hidden="true">' + halfHtml + "</div>";
+        var secs = parseInt((DATA.settings || {}).tickerSpeed, 10);
+        if (!isFinite(secs) || secs <= 0) secs = 36;
+        track.style.setProperty("--ticker-dur", (secs * perHalf / 3) + "s");
+        /* Restart the loop cleanly from the seam. */
+        track.style.animation = "none";
+        void track.offsetWidth;
+        track.style.animation = "";
+        tickerBuiltKey = key;
+      }
+      var tickerResizeTimer = null;
+      window.addEventListener("resize", function () {
+        clearTimeout(tickerResizeTimer);
+        tickerResizeTimer = setTimeout(buildTicker, 180);
+      });
+      /* Webfont arrival changes the text width — refill once loaded. */
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { tickerBuiltKey = ""; buildTicker(); });
 
       function fillPhotoPickers() {
         var opts = ['<option value="">— اختر صورة من صور المنتجات —</option>'];
@@ -2613,9 +2728,16 @@
           if (sel.value !== DATA.settings[pair[1]]) sel.value = "";
         });
       }
-      function syncLogoSwatches() {
-        document.querySelectorAll("[data-logo-color]").forEach(function (b) {
-          b.classList.toggle("on", (DATA.settings.logoColor || "").toLowerCase() === b.getAttribute("data-logo-color").toLowerCase());
+      /* Show the effective logo colour per theme in the two admin
+         pickers (per-theme choice, else the legacy single colour,
+         else the default gold #bf9b45 the pickers display). */
+      function syncLogoColorInputs() {
+        [["sLogoColorLight", "sLogoColorLightCode", "light"], ["sLogoColorDark", "sLogoColorDarkCode", "dark"]].forEach(function (cfg) {
+          var picker = document.getElementById(cfg[0]);
+          var code = document.getElementById(cfg[1]);
+          var v = logoColorFor(cfg[2]) || "#bf9b45";
+          if (picker) picker.value = v;
+          if (code) code.value = v;
         });
       }
       function fillSettingsForm() {
@@ -2632,10 +2754,9 @@
         });
         var wa = document.getElementById("sWhatsapp");
         if (wa) wa.value = DATA.whatsapp;
-        if (s.logoColor) document.getElementById("sLogoColor").value = s.logoColor;
         var prev = document.getElementById("sHeroPreview");
         if (prev && s.heroImage) prev.src = photoSrc(s.heroImage);
-        syncLogoSwatches();
+        syncLogoColorInputs();
         fillPhotoPickers();
       }
       function saveSettingsFromForm(quiet) {
@@ -3051,30 +3172,43 @@
         };
         reader.readAsDataURL(file);
       });
-      document.getElementById("sLogoColor").addEventListener("input", function () {
-        DATA.settings.logoColor = this.value;
-        persistData();
-        applySettings();
-        syncLogoSwatches();
-        scheduleSbSettings();
-      });
-      document.querySelectorAll("[data-logo-color]").forEach(function (b) {
-        b.addEventListener("click", function () {
-          DATA.settings.logoColor = b.getAttribute("data-logo-color");
-          document.getElementById("sLogoColor").value = DATA.settings.logoColor;
+      /* Per-theme logo colours: picker and hex-code box stay in sync,
+         apply live, and each theme has its own reset back to the
+         original gold. */
+      function wireLogoColor(pickerId, codeId, key) {
+        var picker = document.getElementById(pickerId);
+        var code = document.getElementById(codeId);
+        if (picker) picker.addEventListener("input", function () {
+          DATA.settings[key] = this.value;
+          if (code) code.value = this.value;
           persistData();
           applySettings();
-          syncLogoSwatches();
           scheduleSbSettings();
         });
-      });
-      document.getElementById("btnLogoGradient").addEventListener("click", function () {
-        DATA.settings.logoColor = "";
-        persistData();
-        applySettings();
-        syncLogoSwatches();
-        scheduleSbSettings();
-        toast("رجع لون الشعار للتدرج الذهبي الأصلي.");
+        if (code) code.addEventListener("change", function () {
+          var v = this.value.trim();
+          if (!/^#?[0-9a-fA-F]{6}$/.test(v)) { syncLogoColorInputs(); return; }
+          if (v.charAt(0) !== "#") v = "#" + v;
+          DATA.settings[key] = v.toLowerCase();
+          persistData();
+          applySettings();
+          syncLogoColorInputs();
+          scheduleSbSettings();
+        });
+      }
+      wireLogoColor("sLogoColorLight", "sLogoColorLightCode", "logoColorLight");
+      wireLogoColor("sLogoColorDark", "sLogoColorDarkCode", "logoColorDark");
+      [["btnLogoLightReset", "logoColorLight"], ["btnLogoDarkReset", "logoColorDark"]].forEach(function (cfg) {
+        var b = document.getElementById(cfg[0]);
+        if (!b) return;
+        b.addEventListener("click", function () {
+          DATA.settings[cfg[1]] = "";
+          persistData();
+          applySettings();
+          syncLogoColorInputs();
+          scheduleSbSettings();
+          toast("رجع لون اللوجو للذهبي الأصلي.");
+        });
       });
       document.getElementById("btnChangePass").addEventListener("click", function () {
         var p1 = document.getElementById("sNewPass").value;
