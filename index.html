@@ -1497,10 +1497,12 @@
          The catalogue and site settings live in Supabase (tables
          "products" and "site_settings", row id=1) and are loaded
          fresh on every visit, so admin changes show to everyone.
-         The page first paints from the localStorage cache (or the
-         built-in catalogue below), then Supabase data replaces it
-         when the fetch succeeds; if Supabase is unreachable the
-         cached/built-in copy stays as the offline fallback.
+         The page first paints from the localStorage cache, then
+         Supabase data replaces it when the fetch succeeds — including
+         an empty products table, which shows an empty collection.
+         There is no built-in catalogue: Supabase is the only source
+         of products. If Supabase is unreachable the cached copy
+         stays as the offline fallback.
          persistData() now only maintains that local cache.
          Admin sign-in is Supabase Auth (email + password; the
          session is persisted in localStorage). The old password
@@ -1562,47 +1564,10 @@
         whatsapp: "201097381084",
         adminPass: "",
         settings: clone(DEFAULT_SETTINGS),
-        products: [
-          { id: 1, name: "طقم راتان للحدايق والفلل والبلكونه", price: 5800, cats: ["garden", "balcony"],
-            desc: "الشاسيه حديد ومجدول راتان بيور معالج ضد الصدأ والحرارة والعوامل الجوية. شامل شلت القاعده فقط. الخداديه بالطلب.",
-            photos: ["img-18216295da8a.webp", "img-c099dd60a77e.webp", "img-2c692db86c47.webp", "img-8f473fd20193.webp", "img-d86c4a4f215f.webp", "img-c705cc6c35f4.webp"] },
-          { id: 3, name: "طقم راتان بيور احدث موديل", price: 6300, cats: ["garden", "cafe"],
-            desc: "طقم راتان بالشكل الجديد. ٤ كراسي بالشلت وترابيزه. الترابيزة 70*70سم ارتفاع 70سم. شامل شلت القاعده فقط. رتان بيور ضمان سنة ونص.",
-            photos: ["img-e35c4f30dbe1.webp", "img-3511629ae26c.webp"] },
-          { id: 4, name: "طقم متداخل تربيزه و ٢ كرسى", price: 5000, cats: ["garden", "balcony"],
-            desc: "طقم رتان اوت دور ضمان سنه ونص. الشاسيه حديد ومجدول راتان معالج ضد الصدأ والحرارة والعوامل الجوية. عباره عن 2 كرسي وترابيزه ومعاه 2 شلته هدية. مقاس الترابيزه قطر 100سم، ارتفاع الكرسي 80سم، مقاس الكرسي 45.",
-            photos: ["img-dd22387ae8cc.webp", "img-4e3b2048a2bd.webp", "img-4590e11951b4.webp", "img-a1bacd476688.webp", "img-5dd8b5e7e733.webp"] },
-          { id: 13, name: "طقم شيك من rattan house", price: 5800, cats: ["cafe", "garden"],
-            desc: "كراسي حديد مجدول بشريط دوبار مصنوعه من النسيج الحراري ومعالجة ضد الرطوبة والحرارة. الحديد محمل مدهون الكتروستاتيك. معالج ضد الصدا والرطوبة. التنجيد قماش جاكوار او وتربروف.",
-            photos: ["img-b2f7ad9a7a28.webp", "img-41471ffc9193.webp"] },
-          { id: 14, name: "طقم ٢ كرسى و ٢ بف متداخلين", price: 4900, cats: ["balcony"],
-            desc: "2 كرسي + 2 بوف متداخلين. شامل شلت القاعدة. للاماكن الضيقه خامه عاليا ومقاوم ضد العوامل الجويه. مقاس الكرسي 50*50، البوف 45*45، الترابيزه 50*50. رتان بيور ضمان سنة ونص.",
-            photos: ["img-d6d3ca47ebb6.webp", "img-2f0e2f75722d.webp", "img-8b2f7c5ddfe2.webp", "img-4d5aeb5539f4.webp", "img-5d0cb0ea7e01.webp", "img-25bc1fe32251.webp"] },
-          { id: 15, name: "طقم شيك للبلكونه والنوادى والكافيهات", price: 3800, cats: ["balcony", "cafe"],
-            desc: "راتان بيور. ٢ كرسى وتربيزه. متاح شحن جميع المحافظات.",
-            photos: ["img-d0f48bf4ba19.webp"] },
-          { id: 16, name: "طقم ٢ كرسى وتربيزه", price: 4000, cats: ["balcony"],
-            desc: "الشاسيه حديد ومجدول راتان معالج ضد الصدأ والعوامل الجويه. شامل شلت القاعده.",
-            photos: ["img-2eb25915e9ed.webp"] },
-          { id: 17, name: "طقم راتان تريندى", price: 6500, cats: ["cafe", "garden"],
-            desc: "اشيك طقم راتان للمنازل والكافيهات. مكون من ٤ كراسي بالشلت او كنبة وكرسيين. الخامه حديد مجدول راتان ضد الصدأ والرطوبه. الكنبه عرض 110 عمق 60، الكرسي 60*60، ترابيزه 50 في ارتفاع 50. شامل شلت القاعده فقط.",
-            photos: ["img-3485c407c147.webp", "img-eff6647c6ec2.webp", "img-84324eed65c2.webp"] },
-          { id: 18, name: "طقم ٢ كرسى وتربيزه", price: 5300, cats: ["balcony", "garden"],
-            desc: "طقم رتان عباره عن 2 كرسي وترابيزه ومعاه 2 شلته هدية. المقاس الترابيزه قطر 85، ارتفاع الكرسي 80، مقاس الكرسي 40*40. زجاج شفاف.",
-            photos: ["img-eeb54887ee9b.webp", "img-6e8c8e74876d.webp", "img-b4b4222f10f6.webp", "img-628ba63c7ac4.webp", "img-5929a2b47e65.webp"] },
-          { id: 19, name: "طقم راتان للحدائق والبلكونه", price: 5800, cats: ["garden", "balcony", "cafe"],
-            desc: "طقم راتان بيور تحفه للحدايق والفلل والبلكونه والكافيهات. ٤ كراسي بالشلت وترابيزه او كنبه ٢ فرد و٢ كرسي بالشلت وترابيزه. الترابيزة 70*70سم ارتفاع 70سم. شامل شلت القاعده فقط.",
-            photos: ["img-daa5a3bf7427.webp"] },
-          { id: 21, name: "طقم ٢ كرسى وتربيزه", price: 4700, cats: ["garden", "balcony"],
-            desc: "طقم رتان اوت دور عباره عن 2 كرسي وترابيزه ومعاه 2 شلته هدية. المقاس الترابيزه قطر 85، ارتفاع الكرسي 80، مقاس الكرسي 40*40. شامل شلت القاعده فقط. رتان بيور.",
-            photos: ["img-6cb7ee3a12b2.webp", "img-5c8cc70a2e3b.webp", "img-c677c6b7acd7.webp", "img-f79b02243e25.webp"] },
-          { id: 22, name: "طقم راتان VIP", price: 9000, cats: ["garden", "cafe"],
-            desc: "اشيك اطقم vip مصنوع من الحديد المجلفن ومجدول راتان ضد الصدأ والرطوبه والعوامل الجوية. الاسفنج ارتفاع ١٠سم والقماش جاكوار مستورد. الطقم ٤ كراسي او ٢ كرسي وكنبه ٢ فرد وترابيزة. مقاس الكنبه من بره بره 140 سم.",
-            photos: ["img-e180327b58a1.webp", "img-db4a49845cd8.webp", "img-fa3269d1c672.webp", "img-d6f768179d23.webp"] },
-          { id: 23, name: "طقم راتان شيك يضيف لمسة راقية لبيتك", price: 5900, cats: ["cafe", "garden"],
-            desc: "اشيك طقم راتان للمنازل والكافيهات. مكون من ٤ كراسي او كنبة وكرسيين وترابيزة دائرية. تنجيد قماش فنيسيا. الخامه حديد مجدول راتان ضد الصدأ والرطوبه. كل الالوان متاحه. شامل شلت القاعده فقط. رتان بيور ضمان سنة ونص.",
-            photos: ["img-bf103ebea279.webp", "img-d975331c0858.webp", "img-5147e2740019.webp", "img-4c49940ffc6d.webp", "img-a78c95f93f6e.webp", "img-ecc4f77c538b.webp", "img-11bca8d0b59c.webp", "img-ae8dda06ce8c.webp", "img-1c6329e34393.webp", "img-a72fea94548a.webp"] }
-        ]
+        /* No built-in catalogue: the products table in Supabase is the
+           ONLY source of products. An empty table means an empty
+           storefront — nothing old is ever restored from this page. */
+        products: []
       };
 
       var KNOWN_CATS = ["garden", "balcony", "cafe"];
@@ -1624,14 +1589,15 @@
             if (parsed && Array.isArray(parsed.products)) {
               var products = [];
               parsed.products.forEach(function (p, i) { var c = cleanProduct(p, i + 1); if (c) products.push(c); });
-              if (products.length) {
-                return {
-                  whatsapp: String(parsed.whatsapp || DEFAULT_DATA.whatsapp).replace(/\D/g, ""),
-                  adminPass: typeof parsed.adminPass === "string" && parsed.adminPass ? parsed.adminPass : DEFAULT_DATA.adminPass,
-                  settings: cleanSettings(parsed.settings),
-                  products: products
-                };
-              }
+              /* The cache mirrors the last state fetched from Supabase,
+                 so an empty cached catalogue is honoured as empty —
+                 it is never replaced by any built-in copy. */
+              return {
+                whatsapp: String(parsed.whatsapp || DEFAULT_DATA.whatsapp).replace(/\D/g, ""),
+                adminPass: typeof parsed.adminPass === "string" && parsed.adminPass ? parsed.adminPass : DEFAULT_DATA.adminPass,
+                settings: cleanSettings(parsed.settings),
+                products: products
+              };
             }
           }
         } catch (e) { /* fall through to defaults */ }
@@ -1940,7 +1906,10 @@
             });
             products.forEach(function (p, i) { p.ord = i; });
           }
-          if (products.length) DATA.products = products;
+          /* Supabase is the only source of products: a successful fetch
+             replaces the catalogue even when the table is empty, so a
+             cleared table shows an empty storefront — never an old copy. */
+          DATA.products = products;
           if (settingsRow) { var keepPass = DATA.adminPass; applyRemoteSettings(settingsRow); DATA.adminPass = keepPass; /* storefront payload never carries the hash */ }
           sbReady = true;
           persistData();
@@ -2095,6 +2064,7 @@
           chipAll: "All sets", chipGarden: "Gardens & villas", chipBalcony: "Balconies", chipCafe: "Cafés & clubs",
           sortLabel: "Sort", sortFeatured: "Featured", sortLow: "Price: low to high", sortHigh: "Price: high to low",
           emptyT: "No sets match your search", emptyD: "Try a different word, or clear the filters to see the whole collection.",
+          emptyCatT: "No sets in the collection yet", emptyCatD: "New rattan sets are on the way — check back soon, or ask us on WhatsApp about what's coming.",
           aboutTitle: "The rattan house, by Classic Furniture",
           aboutP1: "Rattan House is the outdoor workshop of <strong>Classic Furniture</strong>, devoted to one craft: rattan sets that live outside all year. Every set starts as a strong iron chassis, hand-wrapped in pure rattan that is treated against rust, heat and humidity.",
           aboutP2: "From a two-chair balcony corner to a full VIP garden lounge, each set is finished with seat cushions included, a choice of colours, and a warranty of up to a year and a half on most models.",
@@ -2128,6 +2098,7 @@
           chipAll: "كل الأطقم", chipGarden: "حدائق وفلل", chipBalcony: "بلكونات", chipCafe: "كافيهات ونوادي",
           sortLabel: "ترتيب", sortFeatured: "المميزة", sortLow: "السعر: من الأقل", sortHigh: "السعر: من الأعلى",
           emptyT: "لا توجد أطقم مطابقة لبحثك", emptyD: "جرّب كلمة مختلفة، أو امسح الفلاتر لعرض المجموعة كاملة.",
+          emptyCatT: "لا توجد أطقم في المجموعة حاليًا", emptyCatD: "أطقم راتان جديدة في الطريق — ارجع تاني قريبًا، أو اسألنا على واتساب عن اللي جاي.",
           aboutTitle: "بيت الراتان، من Classic Furniture",
           aboutP1: "Rattan House هي ورشة الأثاث الخارجي من <strong>Classic Furniture</strong>، متخصصة في حرفة واحدة: أطقم راتان تعيش برّه البيت طول السنة. كل طقم يبدأ بشاسيه حديد قوي، ويتلف يدوياً براتان بيور معالج ضد الصدأ والحرارة والرطوبة.",
           aboutP2: "من ركن بلكونة بكرسيين لحد صالون حديقة VIP كامل، كل طقم بيوصلك بشلت القاعدة، واختيارك من الألوان، وضمان يوصل لسنة ونص على معظم الموديلات.",
@@ -2176,7 +2147,18 @@
         var grid = document.getElementById("grid");
         var list = visibleProducts();
         document.getElementById("countLine").textContent = t("showing")(list.length, DATA.products.length);
-        document.getElementById("emptyState").classList.toggle("hidden", list.length > 0);
+        var emptyEl = document.getElementById("emptyState");
+        emptyEl.classList.toggle("hidden", list.length > 0);
+        /* An empty catalogue (the Supabase table itself is empty) gets
+           its own message; the search wording only applies when sets
+           exist but none of them match the current search/filters. */
+        if (!DATA.products.length) {
+          emptyEl.querySelector("h3").textContent = t("emptyCatT");
+          emptyEl.querySelector("p").textContent = t("emptyCatD");
+        } else {
+          emptyEl.querySelector("h3").textContent = t("emptyT");
+          emptyEl.querySelector("p").textContent = t("emptyD");
+        }
         /* Only the first PAGE_SIZE matches render at first; "Show more"
            raises state.limit until everything matching is on the page,
            then the button hides. Search/filters always run over the
