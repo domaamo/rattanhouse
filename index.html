@@ -643,7 +643,6 @@
       .admin-head { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin-bottom: 1.2rem; }
       .admin-head h1 { font-family: var(--serif); font-weight: 600; font-size: 1.7rem; margin: 0; margin-inline-end: auto; }
       .admin-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: .8rem; margin-bottom: 1.4rem; }
-      @media (min-width: 800px) { .admin-stats { grid-template-columns: repeat(4, 1fr); } }
       .stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem; }
       .stat-card b { display: block; font-size: 1.5rem; font-weight: 800; color: var(--olive-deep); line-height: 1.1; }
       .stat-card span { font-size: .83rem; color: var(--ink-soft); font-weight: 700; }
@@ -824,26 +823,38 @@
       .gold-divider-wrap { padding: 0 1rem; background: transparent; }
       /* ============ ADMIN REDESIGN ============ */
       .admin-wrap { max-width: 1240px; }
-      .admin-shell { display: grid; gap: 1.2rem; align-items: start; }
-      @media (min-width: 920px) { .admin-shell { grid-template-columns: 248px minmax(0,1fr); } }
-      .admin-sidebar { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 1rem .8rem; box-shadow: 0 4px 14px rgba(84,66,32,.05); }
-      @media (min-width: 920px) { .admin-sidebar { position: sticky; top: calc(var(--header-h,68px) + 14px); } }
-      .admin-side-title { font-family: var(--serif); font-weight: 700; font-size: 1.15rem; margin: .1rem .5rem .2rem; }
-      html[lang="ar"] .admin-side-title { font-family: var(--sans); font-weight: 800; }
-      .admin-side-sub { color: var(--ink-faint); font-size: .8rem; font-weight: 700; margin: 0 .5rem .9rem; }
-      .admin-nav { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .2rem; }
-      @media (min-width: 920px) { .admin-nav { flex-direction: column; overflow: visible; } }
-      .admin-nav button { display: flex; align-items: center; gap: .6rem; border: 1px solid transparent; background: transparent; color: var(--ink-soft); border-radius: 12px; padding: .6rem .75rem; font-weight: 800; font-size: .93rem; text-align: start; white-space: nowrap; width: auto; }
-      @media (min-width: 920px) { .admin-nav button { width: 100%; } }
+      .admin-shell { display: grid; gap: .9rem; align-items: start; }
+      @media (min-width: 920px) { .admin-shell { grid-template-columns: 248px minmax(0,1fr); gap: 1.2rem; } }
+      /* Sidebar: sticky compact tab bar on phones, sticky column on desktop.
+         Every control stays — only the layout changes. */
+      .admin-sidebar { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: .5rem .55rem; box-shadow: 0 4px 14px rgba(84,66,32,.05); position: sticky; top: calc(var(--header-h, 68px) + 8px); z-index: 50; }
+      @media (min-width: 920px) { .admin-sidebar { border-radius: 20px; padding: 1rem .8rem; top: calc(var(--header-h,68px) + 14px); } }
+      .admin-side-title, .admin-side-sub { display: none; }
+      @media (min-width: 920px) {
+        .admin-side-title { display: block; font-family: var(--serif); font-weight: 700; font-size: 1.15rem; margin: .1rem .5rem .2rem; }
+        html[lang="ar"] .admin-side-title { font-family: var(--sans); font-weight: 800; }
+        .admin-side-sub { display: block; color: var(--ink-faint); font-size: .8rem; font-weight: 700; margin: 0 .5rem .9rem; }
+      }
+      .admin-nav { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .2rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(to left, transparent, #000 26px); mask-image: linear-gradient(to left, transparent, #000 26px); }
+      .admin-nav::-webkit-scrollbar { display: none; }
+      @media (min-width: 920px) { .admin-nav { flex-direction: column; overflow: visible; -webkit-mask-image: none; mask-image: none; } }
+      .admin-nav button { display: flex; align-items: center; gap: .5rem; border: 1px solid transparent; background: transparent; color: var(--ink-soft); border-radius: 999px; padding: .55rem .75rem; font-weight: 800; font-size: .88rem; text-align: start; white-space: nowrap; width: auto; flex: none; }
+      @media (min-width: 920px) { .admin-nav button { width: 100%; border-radius: 12px; padding: .6rem .75rem; font-size: .93rem; } }
       .admin-nav button svg { flex: none; color: var(--gold-deep); }
       .admin-nav button:hover { background: var(--bg-soft); color: var(--ink); }
       .admin-nav button.on { background: var(--olive-soft); color: var(--olive-deep); border-color: color-mix(in srgb, var(--olive) 35%, transparent); }
-      .admin-nav .nav-sep { height: 1px; background: var(--line); margin: .5rem .4rem; display: none; }
-      @media (min-width: 920px) { .admin-nav .nav-sep { display: block; } }
+      .admin-nav .nav-sep { display: none; }
+      @media (min-width: 920px) { .admin-nav .nav-sep { display: block; height: 1px; background: var(--line); margin: .5rem .4rem; } }
       .admin-main { min-width: 0; }
+      /* Page head: smaller title and tighter gaps on phones so the
+         three action buttons fit without crowding. */
+      .admin-head { gap: .5rem; margin-bottom: 1rem; }
+      .admin-head h1 { font-size: 1.35rem; }
+      @media (min-width: 760px) { .admin-head { gap: .8rem; margin-bottom: 1.2rem; } .admin-head h1 { font-size: 1.7rem; } }
       .admin-page.hidden-page { display: none !important; }
       .admin-stats { grid-template-columns: repeat(2, 1fr); }
-      @media (min-width: 800px) { .admin-stats { grid-template-columns: repeat(3, 1fr); } }
+      .admin-stats .stat-card:last-child { grid-column: span 2; }
+      @media (min-width: 800px) { .admin-stats { grid-template-columns: repeat(3, 1fr); } .admin-stats .stat-card:last-child { grid-column: auto; } }
       @media (min-width: 1080px) { .admin-stats { grid-template-columns: repeat(5, 1fr); } }
       .stat-card { position: relative; overflow: hidden; }
       .stat-card::before { content: ""; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(var(--gold), var(--olive)); }
@@ -856,10 +867,23 @@
       .dash-card .dc-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--gold-soft); color: var(--gold-deep); display: grid; place-items: center; margin-bottom: .7rem; }
       .admin-toolbar { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; margin-bottom: 1rem; }
       .admin-toolbar .search-wrap { flex: 1 1 220px; }
+      @media (max-width: 560px) { .admin-toolbar .search-wrap { flex-basis: 100%; } .admin-toolbar select { flex: 1 1 auto; } }
       .admin-toolbar select { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: .45rem .8rem; font: inherit; font-size: .9rem; font-weight: 700; min-height: 2.25rem; }
       .admin-table-head { display: none; }
       @media (min-width: 760px) {
         .admin-table-head { display: grid; grid-template-columns: 96px 1fr auto auto; gap: .7rem; padding: 0 .6rem .45rem; color: var(--ink-faint); font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+      }
+      /* Product rows: compact on phones — smaller thumb, category label
+         hidden (it stays editable in the form and visible on desktop),
+         order arrows stay tappable. */
+      @media (max-width: 759px) {
+        .admin-item { padding: .45rem; gap: .55rem; }
+        .admin-item img { width: 44px; height: 44px; }
+        .admin-item .ai-name { font-size: .86rem; }
+        .admin-item .ai-cats { display: none; }
+        .admin-item .ai-price { font-size: .86rem; }
+        .ai-drag { width: 18px; }
+        .ai-order button { width: 28px; height: 28px; min-height: 28px; }
       }
       .settings-panel { margin-top: 0; }
       @media (prefers-reduced-motion: reduce) {
@@ -1774,6 +1798,41 @@
       }
       authSession = loadAuthSession();
 
+      /* ---------------- Admin roles ----------------
+         owner = full admin; products = products tab only. The role lives
+         in the admin_roles table (one row per Supabase Auth user) and is
+         fetched right after sign-in; the database policies enforce it
+         too, so hiding a tab is never the only protection. A signed-in
+         account with no role row is not an admin at all. */
+      var adminRole = null; /* 'owner' | 'products' | null */
+      function fetchAdminRole() {
+        if (!authSession || !authSession.user || !authSession.user.id) return Promise.resolve(null);
+        return sbRequest("admin_roles?select=role&user_id=eq." + encodeURIComponent(authSession.user.id), { auth: true })
+          .then(function (rows) {
+            if (Array.isArray(rows) && rows.length && (rows[0].role === "owner" || rows[0].role === "products")) return rows[0].role;
+            return null;
+          });
+        /* Network/HTTP errors reject: callers show "try again" and keep
+           the session — a failed check is never treated as "no role". */
+      }
+      /* Shape the panel for the signed-in role. Products-only admins get
+         the Products tab and nothing else: the other sidebar buttons are
+         hidden, and the two owner controls that live inside the products
+         page itself (the WhatsApp number field and the restore-catalog
+         button) are hidden too. Owners see everything as before. */
+      function applyAdminRole() {
+        var limited = adminRole === "products";
+        document.querySelectorAll("[data-admin-tab]").forEach(function (b) {
+          b.style.display = (limited && b.getAttribute("data-admin-tab") !== "products") ? "none" : "";
+        });
+        var wa = document.getElementById("waNumber");
+        if (wa && wa.closest) { var wf = wa.closest(".field"); if (wf) wf.style.display = limited ? "none" : ""; }
+        var rs = document.getElementById("btnReset");
+        if (rs) rs.style.display = limited ? "none" : "";
+        if (limited) setAdminTab("products");
+        else setAdminTab(adminTab || "dashboard");
+      }
+
       var SB_CAT_IN = { gardens: "garden", balconies: "balcony", cafes: "cafe", garden: "garden", balcony: "balcony", cafe: "cafe" };
       var SB_CAT_OUT = { garden: "gardens", balcony: "balconies", cafe: "cafes" };
       var sbHasSortOrder = false; /* true once a fetched product row actually carries the saved-order column */
@@ -2008,6 +2067,7 @@
       var sbSettingsTimer = null;
       function pushSbSettings() {
         if (!sbReady) return;
+        if (adminRole === "products") return; /* products-only admins never write settings; the database blocks it too */
         clearTimeout(sbSettingsTimer);
         sbRequest("site_settings?id=eq.1", { method: "PATCH", prefer: "return=minimal", auth: true, body: sbSettingsBody(2) })
           .catch(function () {
@@ -2406,6 +2466,8 @@
         document.querySelector(".wa-float").classList.add("hidden");
         document.getElementById("adminView").classList.remove("hidden");
         closeDetail();
+        if (offlineUnlocked) adminRole = "owner"; /* the device-password fallback is owner-only */
+        applyAdminRole();
         renderAdmin();
         window.scrollTo({ top: 0 });
         try { history.replaceState(null, "", "#admin"); } catch (e) {}
@@ -2459,7 +2521,7 @@
               '<button type="button" class="ai-main" data-edit="' + p.id + '">' +
               (cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy" />' : "") +
               '<span class="ai-name" dir="rtl" lang="ar">' + esc(p.name) + "</span>" +
-              '<span style="font-size:.78rem; color:var(--ink-faint); font-weight:700;">' + esc(cats) + "</span>" +
+              '<span class="ai-cats" style="font-size:.78rem; color:var(--ink-faint); font-weight:700;">' + esc(cats) + "</span>" +
               '<span class="ai-price">' + fmt(p.price) + "</span></button>" +
               (canReorder ? '<span class="ai-order">' +
                 '<button type="button" data-move="-1" data-id="' + p.id + '" aria-label="نقل المنتج لأعلى"' + (vi === 0 ? " disabled" : "") + '><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>' +
@@ -2793,7 +2855,23 @@
       function requestAdmin() {
         /* A persisted Supabase Auth session reopens the dashboard
            straight away — refresh and repeat visits stay signed in. */
-        if (authSessionValid()) { showAdmin(); return; }
+        if (authSessionValid()) {
+          fetchAdminRole().then(function (role) {
+            if (!role) {
+              saveAuthSession(null);
+              adminRole = null;
+              showGateForm();
+              document.getElementById("gateError").textContent = "الحساب ده مش مسجّل كأدمن — اطلب من صاحب المتجر يضيف صلاحيتك.";
+              return;
+            }
+            adminRole = role;
+            showAdmin();
+          }, function () {
+            showGateForm();
+            document.getElementById("gateError").textContent = "تعذّر التأكد من الصلاحية — تأكد من الاتصال وحاول تاني.";
+          });
+          return;
+        }
         if (authSession && authSession.refresh_token) {
           document.getElementById("gateTitle").textContent = "دخول لوحة التحكم";
           document.getElementById("gateDesc").textContent = "جاري استعادة تسجيل دخولك…";
@@ -2801,7 +2879,25 @@
           document.getElementById("gateOfflineBadge").classList.add("hidden");
           document.getElementById("gateEmailWrap").classList.remove("hidden");
           document.getElementById("adminGate").classList.add("open");
-          authRefreshSession().then(function () { closeGate(); showAdmin(); }, function () {
+          authRefreshSession().then(function () {
+            fetchAdminRole().then(function (role) {
+              if (!role) {
+                saveAuthSession(null);
+                adminRole = null;
+                showGateForm();
+                document.getElementById("gateError").textContent = "الحساب ده مش مسجّل كأدمن — اطلب من صاحب المتجر يضيف صلاحيتك.";
+                return;
+              }
+              adminRole = role;
+              closeGate();
+              showAdmin();
+            }, function () {
+              saveAuthSession(null);
+              adminRole = null;
+              showGateForm();
+              document.getElementById("gateError").textContent = "تعذّر التأكد من الصلاحية — تأكد من الاتصال وحاول تاني.";
+            });
+          }, function () {
             saveAuthSession(null);
             showGateForm();
           });
@@ -2860,6 +2956,7 @@
       /* ---------------- Admin tabs ---------------- */
       var ADMIN_TAB_TITLES = { dashboard: "الرئيسية", products: "المنتجات", settings: "إعدادات الموقع", hero: "الواجهة والشعار" };
       function setAdminTab(tab) {
+        if (adminRole === "products" && tab !== "products") tab = "products";
         adminTab = tab;
         document.querySelectorAll("[data-admin-tab]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-admin-tab") === tab); });
         document.querySelectorAll(".admin-page[data-page]").forEach(function (pg) { pg.classList.toggle("hidden-page", pg.getAttribute("data-page") !== tab); });
@@ -3083,9 +3180,20 @@
             offlineUnlocked = false;
             try { localStorage.setItem(AUTH_EMAIL_KEY, email); sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (err) {}
             sBtn.disabled = false; sBtn.textContent = "دخول";
-            closeGate();
-            showAdmin();
-            toast("أهلاً بيك — تم تسجيل الدخول.");
+            fetchAdminRole().then(function (role) {
+              if (!role) {
+                saveAuthSession(null);
+                adminRole = null;
+                errEl.textContent = "الحساب ده مش مسجّل كأدمن — اطلب من صاحب المتجر يضيف صلاحيتك.";
+                return;
+              }
+              adminRole = role;
+              closeGate();
+              showAdmin();
+              toast("أهلاً بيك — تم تسجيل الدخول.");
+            }, function () {
+              errEl.textContent = "تعذّر التأكد من الصلاحية — تأكد من الاتصال وحاول تاني.";
+            });
           }, function (err) {
             sBtn.disabled = false; sBtn.textContent = "دخول";
             if (err && err.offline) {
@@ -3135,6 +3243,7 @@
            so the next visit asks for email + password again. */
         authSignOutRemote();
         saveAuthSession(null);
+        adminRole = null;
         offlineUnlocked = false;
         gateOffline = false;
         try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (err) {}
