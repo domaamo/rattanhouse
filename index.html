@@ -895,6 +895,9 @@
          list + form side by side, and every control stays. */
       .admin-back { display: none; }
       @media (max-width: 919px) {
+        /* On phones the form lives only in the single-product editor:
+           nothing sits below the list anymore. */
+        #adminView:not(.editing-product) [data-page="products"] .panel[aria-label="بيانات المنتج"] { display: none; }
         #adminView.editing-product .admin-back { display: inline-flex; margin-bottom: .7rem; }
         #adminView.editing-product [data-page="products"] .admin-toolbar,
         #adminView.editing-product [data-page="products"] .admin-table-head,
