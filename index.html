@@ -889,6 +889,17 @@
         .ai-drag { width: 18px; }
         .ai-order button { width: 28px; height: 28px; min-height: 28px; }
       }
+      /* Mobile product editor: tapping a product (or Add) opens the form
+         alone with a back button to the list — no more scrolling down to
+         the form and back up for the next product. Desktop keeps the
+         list + form side by side, and every control stays. */
+      .admin-back { display: none; }
+      @media (max-width: 919px) {
+        #adminView.editing-product .admin-back { display: inline-flex; margin-bottom: .7rem; }
+        #adminView.editing-product [data-page="products"] .admin-toolbar,
+        #adminView.editing-product [data-page="products"] .admin-table-head,
+        #adminView.editing-product [data-page="products"] .panel[aria-label="قائمة المنتجات"] { display: none; }
+      }
       .settings-panel { margin-top: 0; }
       @media (prefers-reduced-motion: reduce) {
         .hero-bg img, .hero-leaves span { animation: none !important; }
@@ -1221,6 +1232,7 @@
         </section>
 
         <section class="panel" aria-label="بيانات المنتج">
+          <button class="btn btn-ghost btn-sm admin-back" id="btnBackToList" type="button"><span aria-hidden="true">→</span> رجوع لقائمة المنتجات</button>
           <h2 id="formTitle">تعديل المنتج</h2>
           <form id="productForm" novalidate>
             <div class="field">
@@ -2599,6 +2611,23 @@
             '<button type="button" class="thumb-x" data-remove-photo="' + i + '" aria-label="حذف هذه الصورة">×</button></span>';
         }).join("");
       }
+      /* Mobile-only product editor: on phones, tapping a product (or Add)
+         opens the form alone with a back button to the list. Desktop keeps
+         the list + form side by side. */
+      function isMobileAdmin() {
+        return !!(window.matchMedia && window.matchMedia("(max-width: 919px)").matches);
+      }
+      function setEditView(on, scrollToId) {
+        var view = document.getElementById("adminView");
+        if (!view) return;
+        view.classList.toggle("editing-product", !!on);
+        if (on) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (scrollToId) {
+          var row = document.querySelector('[data-item="' + scrollToId + '"]');
+          if (row) row.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
       function loadForm(p) {
         deleteArmed = false;
         var del = document.getElementById("btnDelete");
@@ -2655,6 +2684,9 @@
         loadForm(record);
         renderGrid();
         sbSaveProduct(record, !wasEditing);
+        /* On mobile, saving returns to the list at the saved product, so
+           the next product is one tap away. */
+        if (isMobileAdmin() && document.getElementById("adminView").classList.contains("editing-product")) setEditView(false, record.id);
       }
 
       /* ---------------- Site settings ---------------- */
@@ -2961,6 +2993,9 @@
       var ADMIN_TAB_TITLES = { dashboard: "الرئيسية", products: "المنتجات", settings: "إعدادات الموقع", hero: "الواجهة والشعار" };
       function setAdminTab(tab) {
         if (adminRole === "products" && tab !== "products") tab = "products";
+        /* Tapping the Products tab always returns to the list (exits the
+           mobile single-product editor). */
+        if (tab === "products") { var v = document.getElementById("adminView"); if (v) v.classList.remove("editing-product"); }
         adminTab = tab;
         document.querySelectorAll("[data-admin-tab]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-admin-tab") === tab); });
         document.querySelectorAll(".admin-page[data-page]").forEach(function (pg) { pg.classList.toggle("hidden-page", pg.getAttribute("data-page") !== tab); });
@@ -3381,7 +3416,7 @@
         var id = Number(item.getAttribute("data-edit"));
         var p = null;
         DATA.products.forEach(function (x) { if (x.id === id) p = x; });
-        if (p) { loadForm(p); renderAdmin(); document.getElementById("productForm").scrollIntoView({ behavior: "smooth", block: "start" }); }
+        if (p) { loadForm(p); renderAdmin(); if (isMobileAdmin()) setEditView(true); else document.getElementById("productForm").scrollIntoView({ behavior: "smooth", block: "start" }); }
       });
       document.querySelectorAll("#catChips .chip").forEach(function (ch) {
         ch.addEventListener("click", function () {
@@ -3567,7 +3602,8 @@
       });
       document.getElementById("productForm").addEventListener("submit", function (e) { e.preventDefault(); saveFromForm(); });
       document.getElementById("btnNew").addEventListener("click", function () { loadForm(null); document.getElementById("fName").focus(); });
-      document.getElementById("btnNewTop").addEventListener("click", function () { setAdminTab("products"); loadForm(null); document.getElementById("productForm").scrollIntoView({ behavior: "smooth", block: "start" }); document.getElementById("fName").focus(); });
+      document.getElementById("btnNewTop").addEventListener("click", function () { setAdminTab("products"); loadForm(null); if (isMobileAdmin()) setEditView(true); else document.getElementById("productForm").scrollIntoView({ behavior: "smooth", block: "start" }); document.getElementById("fName").focus(); });
+      document.getElementById("btnBackToList").addEventListener("click", function () { var id = editingId; setEditView(false, id); });
       document.getElementById("btnDelete").addEventListener("click", function () {
         if (!editingId) return;
         var btn = this;
@@ -3586,6 +3622,7 @@
         renderAdmin();
         renderGrid();
         toast("تم حذف المنتج.");
+        if (isMobileAdmin()) setEditView(false);
       });
       document.getElementById("btnExport").addEventListener("click", function () {
         var payload = { app: "rattan-house", version: 1, exportedAt: new Date().toISOString(), whatsapp: DATA.whatsapp, settings: DATA.settings, products: DATA.products };
