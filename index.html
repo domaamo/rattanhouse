@@ -478,6 +478,18 @@
         background: rgba(30, 25, 16, .72); color: #fff; font-size: .74rem; font-weight: 700;
         padding: .18rem .55rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .3rem;
       }
+      /* Product badge: small pill on the photo corner (card) or above
+         the name (detail view). New = gold, sale = terracotta, most
+         wanted = deep olive. */
+      .p-badge {
+        position: absolute; top: .55rem; inset-inline-start: .55rem;
+        background: var(--gold); color: #2d271e; font-size: .74rem; font-weight: 800;
+        padding: .18rem .6rem; border-radius: 999px; line-height: 1.5; z-index: 2;
+      }
+      .p-badge-sale { background: #a8443a; color: #fff; }
+      .p-badge-popular { background: var(--olive-deep); color: #fff; }
+      .modal-info .p-badge { position: static; display: none; margin-bottom: .4rem; }
+      .modal-info .p-badge.on { display: inline-block; }
       .card-body { padding: .85rem .95rem 1rem; display: flex; flex-direction: column; gap: .55rem; flex: 1; }
       .pname { margin: 0; font-size: 1rem; font-weight: 700; line-height: 1.5; text-align: right; }
       .card-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
@@ -657,6 +669,9 @@
       }
       .admin-item:hover { border-color: var(--gold); }
       .admin-item.on { border-color: var(--olive); background: var(--olive-soft); }
+      .admin-item.is-hidden { opacity: .55; }
+      .ai-badge { font-size: .72rem; font-weight: 800; color: var(--gold-deep); background: #f3e9cf; border-radius: 999px; padding: .1rem .5rem; white-space: nowrap; }
+      .ai-hidden-tag { font-size: .72rem; font-weight: 800; color: var(--ink-faint); border: 1px solid var(--line); border-radius: 999px; padding: .1rem .5rem; white-space: nowrap; }
       .admin-item img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; flex: none; }
       .admin-item .ai-name { font-weight: 700; font-size: .9rem; line-height: 1.45; text-align: right; flex: 1; min-width: 0; }
       .admin-item .ai-price { font-weight: 800; color: var(--olive-deep); font-size: .9rem; white-space: nowrap; }
@@ -668,6 +683,18 @@
       }
       .field textarea { resize: vertical; }
       .field input:focus, .field textarea:focus { outline: 2px solid var(--gold); outline-offset: 1px; border-color: transparent; }
+      /* Toggle switch (product visibility): a checkbox dressed as a
+         sliding switch. Works in RTL — the knob slides to the end side. */
+      .field label.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; cursor: pointer; }
+      .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex: none; }
+      .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+      .switch i { position: absolute; inset: 0; background: var(--line); border-radius: 999px; transition: background .2s; pointer-events: none; }
+      .switch i::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; background: #fff; border-radius: 50%; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+      .switch input:checked + i { background: var(--olive); }
+      .switch input:checked + i::after { transform: translateX(-20px); }
+      .switch-sm { width: 38px; height: 22px; }
+      .switch-sm i::after { width: 16px; height: 16px; }
+      .switch-sm input:checked + i::after { transform: translateX(-16px); }
       .field .hint { font-size: .8rem; color: var(--ink-faint); margin-top: .3rem; }
       .form-actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1.1rem; }
       .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
@@ -873,6 +900,8 @@
       .admin-toolbar .search-wrap { flex: 1 1 220px; }
       @media (max-width: 560px) { .admin-toolbar .search-wrap { flex-basis: 100%; } .admin-toolbar select { flex: 1 1 auto; } }
       .admin-toolbar select { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: .45rem .8rem; font: inherit; font-size: .9rem; font-weight: 700; min-height: 2.25rem; }
+      .visits-pill { margin-inline-start: auto; font-size: .85rem; font-weight: 700; color: var(--ink-soft); display: inline-flex; align-items: center; gap: .35rem; }
+      .visits-pill b { color: var(--ink); font-weight: 800; }
       .admin-table-head { display: none; }
       @media (min-width: 760px) {
         .admin-table-head { display: grid; grid-template-columns: 96px 1fr auto auto; gap: .7rem; padding: 0 .6rem .45rem; color: var(--ink-faint); font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
@@ -1155,6 +1184,7 @@
             </div>
           </div>
           <div class="modal-info">
+            <span class="p-badge" id="dBadge"></span>
             <h2 class="pname" id="dName" dir="rtl" lang="ar"></h2>
             <p class="modal-price"><span id="dPrice"></span> <small>EGP</small></p>
             <p class="desc-label" data-i18n="descLabel">Details</p>
@@ -1203,6 +1233,7 @@
         <div class="stat-card"><b id="statPhotos">0</b><span>الصور</span></div>
         <div class="stat-card"><b id="statAvg">0</b><span>متوسط السعر (جنيه)</span></div>
         <div class="stat-card"><b id="statSource" style="font-size:1.05rem; padding-top:.35rem;">…</b><span>حالة الموقع</span></div>
+        <div class="stat-card"><b id="statVisits">—</b><span>زوار الموقع</span></div>
       </div>
       <div class="dash-cards">
         <button class="dash-card" type="button" data-goto-tab="products"><span class="dc-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></span><h3>إدارة المنتجات</h3><p>ضيف وعدّل واحذف الأطقم، وأسعارها وصورها وتصنيفاتها وترتيب ظهورها.</p></button>
@@ -1225,6 +1256,7 @@
           <option value="cafe">كافيهات ونوادي</option>
         </select>
         <button class="btn btn-olive btn-sm" id="btnNewToolbar" type="button">+ إضافة منتج</button>
+        <span class="visits-pill" title="عدد زيارات الموقع"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> زوار الموقع: <b id="visitsPillNum">—</b></span>
       </div>
       <div class="admin-table-head" aria-hidden="true"><span></span><span>المنتج</span><span>التصنيف</span><span>السعر</span></div>
       <div class="admin-grid">
@@ -1253,6 +1285,23 @@
                 <button class="chip" type="button" data-cat="balcony">بلكونات</button>
                 <button class="chip" type="button" data-cat="cafe">كافيهات ونوادي</button>
               </div>
+            </div>
+            <div class="field">
+              <label for="fBadge">شارة المنتج</label>
+              <select id="fBadge" dir="rtl">
+                <option value="">بدون شارة</option>
+                <option value="new">جديد</option>
+                <option value="sale">خصم</option>
+                <option value="popular">الأكثر طلبًا</option>
+              </select>
+              <p class="hint">الشارة بتظهر على صورة المنتج في الموقع.</p>
+            </div>
+            <div class="field">
+              <label class="switch-row" for="fVisible">
+                <span>ظاهر في الموقع</span>
+                <span class="switch"><input type="checkbox" id="fVisible" checked /><i></i></span>
+              </label>
+              <p class="hint">لو قفلتها، المنتج هيختفي من الموقع مؤقتًا من غير ما يتمسح، وتقدر ترجّعه في أي وقت من القايمة أو من هنا.</p>
             </div>
             <div class="field">
               <label for="fDesc">الوصف</label>
@@ -1868,7 +1917,9 @@
           desc: typeof row.description === "string" ? row.description : "",
           cats: cats,
           photos: Array.isArray(row.images) ? row.images.filter(function (f) { return typeof f === "string" && f.trim(); }) : [],
-          ord: row.sort_order != null && isFinite(Number(row.sort_order)) ? Number(row.sort_order) : null
+          ord: row.sort_order != null && isFinite(Number(row.sort_order)) ? Number(row.sort_order) : null,
+          badge: ["new", "sale", "popular"].indexOf(row.badge) >= 0 ? row.badge : "",
+          hidden: row.hidden === true
         };
       }
       function sbImageOut(f) {
@@ -1878,6 +1929,16 @@
         return PHOTO_BASE + f;
       }
       function sbProductBody(p) {
+        return {
+          title: p.name, description: p.desc, price: p.price,
+          category: p.cats.map(function (c) { return SB_CAT_OUT[c] || c; }).join(","),
+          images: p.photos.map(sbImageOut),
+          badge: p.badge || "", hidden: !!p.hidden
+        };
+      }
+      /* Body without the newest columns, for the retry when the
+         ALTER TABLE for badges/hide has not run yet. */
+      function sbProductBodyLegacy(p) {
         return {
           title: p.name, description: p.desc, price: p.price,
           category: p.cats.map(function (c) { return SB_CAT_OUT[c] || c; }).join(","),
@@ -2040,10 +2101,12 @@
         });
       }
 
-      function sbSaveProduct(p, isNew) {
+      function sbSaveProduct(p, isNew, quiet) {
         if (!sbReady) { toast("مفيش اتصال — المنتج اتحفظ على الجهاز ده بس."); return; }
         if (isNew) {
-          sbRequest("products", { method: "POST", prefer: "return=representation", auth: true, body: sbProductBody(p) }).then(function (rows) {
+          sbRequest("products", { method: "POST", prefer: "return=representation", auth: true, body: sbProductBody(p) }).catch(function () {
+            return sbRequest("products", { method: "POST", prefer: "return=representation", auth: true, body: sbProductBodyLegacy(p) });
+          }).then(function (rows) {
             var row = rows && rows[0];
             if (!row) return;
             var oldId = p.id;
@@ -2058,7 +2121,10 @@
           }).catch(function () { toast("مفيش اتصال — المنتج اتحفظ على الجهاز ده بس."); });
         } else {
           sbRequest("products?id=eq." + p.id, { method: "PATCH", prefer: "return=minimal", auth: true, body: sbProductBody(p) })
-            .then(function () { toast("تم الحفظ — ظاهر لكل الزوار دلوقتي."); })
+            .catch(function () {
+              return sbRequest("products?id=eq." + p.id, { method: "PATCH", prefer: "return=minimal", auth: true, body: sbProductBodyLegacy(p) });
+            })
+            .then(function () { if (!quiet) toast("تم الحفظ — ظاهر لكل الزوار دلوقتي."); })
             .catch(function () { toast("مفيش اتصال — التعديل اتحفظ على الجهاز ده بس."); });
         }
       }
@@ -2198,7 +2264,7 @@
           footerP: "Pure rattan furniture for gardens, villas, balconies and cafés — the outdoor collection of Classic Furniture.",
           footerExplore: "Explore", footerSets: "Sets for", footerRights: "All rights reserved.",
           descLabel: "Details", orderThis: "Order this set on WhatsApp", backBtn: "Back to collection",
-          photosWord: "photos", detailsWord: "Details", showMore: "Show more", shareWord: "Share",
+          photosWord: "photos", detailsWord: "Details", showMore: "Show more", shareWord: "Share", badgeNew: "New", badgeSale: "Sale", badgePopular: "Most wanted",
           marqueeText: "100% natural rattan • Delivery to every governorate • Handmade craft",
           shareMsg: function (p) { return "Take a look at this rattan set from Rattan House:\n" + p.name + "\nPrice: " + fmt(p.price) + " EGP"; },
           showing: function (a, b) { return "Showing " + a + " of " + b + " sets"; },
@@ -2232,7 +2298,7 @@
           footerP: "أثاث راتان بيور للحدائق والفلل والبلكونات والكافيهات — مجموعة الأثاث الخارجي من Classic Furniture.",
           footerExplore: "استكشف", footerSets: "أطقم لـ", footerRights: "جميع الحقوق محفوظة.",
           descLabel: "التفاصيل", orderThis: "اطلب الطقم ده على واتساب", backBtn: "رجوع للمجموعة",
-          photosWord: "صور", detailsWord: "التفاصيل", showMore: "عرض المزيد", shareWord: "مشاركة",
+          photosWord: "صور", detailsWord: "التفاصيل", showMore: "عرض المزيد", shareWord: "مشاركة", badgeNew: "جديد", badgeSale: "خصم", badgePopular: "الأكثر طلبًا",
           marqueeText: "راتان طبيعي 100% • توصيل لكل المحافظات • صناعة يدوية",
           shareMsg: function (p) { return "شوف طقم الراتان ده من Rattan House:\n" + p.name + "\nالسعر: " + fmt(p.price) + " ج.م"; },
           showing: function (a, b) { return "عرض " + a + " من " + b + " طقم"; },
@@ -2254,8 +2320,15 @@
       var CAM_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
       /* ---------------- Storefront rendering ---------------- */
+      /* Product badge label for the current language. */
+      function badgeLabel(b) {
+        if (b === "new") return t("badgeNew");
+        if (b === "sale") return t("badgeSale");
+        if (b === "popular") return t("badgePopular");
+        return "";
+      }
       function visibleProducts() {
-        var list = DATA.products.slice();
+        var list = DATA.products.filter(function (p) { return !p.hidden; });
         if (state.filter !== "all") list = list.filter(function (p) { return p.cats.indexOf(state.filter) >= 0; });
         if (state.query) {
           var q = state.query.trim().toLowerCase();
@@ -2269,13 +2342,14 @@
       function renderGrid() {
         var grid = document.getElementById("grid");
         var list = visibleProducts();
-        document.getElementById("countLine").textContent = t("showing")(list.length, DATA.products.length);
+        var totalVisible = DATA.products.filter(function (p) { return !p.hidden; }).length;
+        document.getElementById("countLine").textContent = t("showing")(list.length, totalVisible);
         var emptyEl = document.getElementById("emptyState");
         emptyEl.classList.toggle("hidden", list.length > 0);
         /* An empty catalogue (the Supabase table itself is empty) gets
            its own message; the search wording only applies when sets
            exist but none of them match the current search/filters. */
-        if (!DATA.products.length) {
+        if (!totalVisible) {
           emptyEl.querySelector("h3").textContent = t("emptyCatT");
           emptyEl.querySelector("p").textContent = t("emptyCatD");
         } else {
@@ -2294,6 +2368,7 @@
           return '<article class="card reveal" style="--rd:' + Math.min(pi % 8, 7) * 0.05 + 's">' +
             '<button class="card-media" type="button" data-open="' + p.id + '" aria-label="' + esc(p.name) + '">' +
               (cover ? '<img src="' + esc(cover) + '" alt="' + esc(p.name) + '" loading="lazy" />' : "") +
+              (p.badge ? '<span class="p-badge p-badge-' + p.badge + '">' + esc(badgeLabel(p.badge)) + "</span>" : "") +
               (p.photos.length > 1 ? '<span class="photo-count">' + CAM_ICON + p.photos.length + " " + t("photosWord") + "</span>" : "") +
             "</button>" +
             '<div class="card-body">' +
@@ -2307,7 +2382,7 @@
               "</div>" +
             "</div></article>";
         }).join("");
-        document.getElementById("statSets").textContent = DATA.products.length;
+        document.getElementById("statSets").textContent = totalVisible;
         observeReveals(grid);
       }
 
@@ -2325,6 +2400,8 @@
         DATA.products.forEach(function (x) { if (x.id === id) p = x; });
         if (!p) return;
         detail.product = p; detail.idx = 0;
+        var dBadge = document.getElementById("dBadge");
+        if (dBadge) { dBadge.textContent = badgeLabel(p.badge); dBadge.className = "p-badge" + (p.badge ? " p-badge-" + p.badge + " on" : ""); }
         document.getElementById("dName").textContent = p.name;
         document.getElementById("dPrice").textContent = fmt(p.price);
         document.getElementById("dDesc").textContent = p.desc;
@@ -2479,6 +2556,30 @@
       }
 
       /* ---------------- View switching ---------------- */
+      /* ---- Visitor counter (simple, real) ----
+         The storefront calls increment_visits() once per browser session
+         (sessionStorage flag); the counter lives in public.site_stats and
+         starts at 0 when the SQL runs — it cannot recover past visits.
+         The admin reads the total; a failed read shows "—". */
+      function countVisit() {
+        try {
+          if (/(^|[?&])admin\b/.test(location.search) || location.hash === "#admin") return;
+          if (sessionStorage.getItem("rh_counted")) return;
+          sessionStorage.setItem("rh_counted", "1");
+        } catch (e) { /* storage unavailable: count this load anyway */ }
+        sbRequest("rpc/increment_visits", { method: "POST", body: {} }).catch(function () {});
+      }
+      function setVisits(v) {
+        var txt = (v == null || !isFinite(v)) ? "—" : fmt(v);
+        var a = document.getElementById("statVisits"); if (a) a.textContent = txt;
+        var b = document.getElementById("visitsPillNum"); if (b) b.textContent = txt;
+      }
+      function fetchVisits() {
+        sbRequest("site_stats?select=visits&id=eq.1").then(function (rows) {
+          var v = (rows && rows[0] && isFinite(Number(rows[0].visits))) ? Number(rows[0].visits) : null;
+          setVisits(v);
+        }).catch(function () { setVisits(null); });
+      }
       function showAdmin() {
         document.getElementById("storeView").classList.add("hidden");
         document.getElementById("siteFooter").classList.add("hidden");
@@ -2488,6 +2589,7 @@
         if (offlineUnlocked) adminRole = "owner"; /* the device-password fallback is owner-only */
         applyAdminRole();
         renderAdmin();
+        fetchVisits();
         window.scrollTo({ top: 0 });
         try { history.replaceState(null, "", "#admin"); } catch (e) {}
       }
@@ -2535,13 +2637,16 @@
           list.innerHTML = adminShown.map(function (p, vi) {
             var cover = p.photos.length ? photoSrc(p.photos[0]) : "";
             var cats = p.cats.map(function (c) { return c === "garden" ? "حدائق وفلل" : c === "balcony" ? "بلكونات" : "كافيهات ونوادي"; }).join(" · ");
-            return '<div class="admin-item' + (p.id === editingId ? " on" : "") + '" data-item="' + p.id + '">' +
+            return '<div class="admin-item' + (p.id === editingId ? " on" : "") + (p.hidden ? " is-hidden" : "") + '" data-item="' + p.id + '">' +
               (canReorder ? '<button type="button" class="ai-drag" data-drag="' + p.id + '" aria-label="اسحب لتغيير ترتيب المنتج" title="اسحب لتغيير الترتيب"><svg width="14" height="22" viewBox="0 0 14 22" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.7"/><circle cx="10" cy="4" r="1.7"/><circle cx="4" cy="11" r="1.7"/><circle cx="10" cy="11" r="1.7"/><circle cx="4" cy="18" r="1.7"/><circle cx="10" cy="18" r="1.7"/></svg></button>' : "") +
               '<button type="button" class="ai-main" data-edit="' + p.id + '">' +
               (cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy" />' : "") +
               '<span class="ai-name" dir="rtl" lang="ar">' + esc(p.name) + "</span>" +
+              (p.badge ? '<span class="ai-badge">' + esc(badgeLabel(p.badge)) + "</span>" : "") +
+              (p.hidden ? '<span class="ai-hidden-tag">مخفي</span>' : "") +
               '<span class="ai-cats" style="font-size:.78rem; color:var(--ink-faint); font-weight:700;">' + esc(cats) + "</span>" +
               '<span class="ai-price">' + fmt(p.price) + "</span></button>" +
+              '<label class="switch switch-sm" title="إظهار / إخفاء المنتج في الموقع"><input type="checkbox" data-hide="' + p.id + '"' + (p.hidden ? "" : " checked") + ' aria-label="إظهار المنتج في الموقع" /><i></i></label>' +
               (canReorder ? '<span class="ai-order">' +
                 '<button type="button" data-move="-1" data-id="' + p.id + '" aria-label="نقل المنتج لأعلى"' + (vi === 0 ? " disabled" : "") + '><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>' +
                 '<button type="button" data-move="1" data-id="' + p.id + '" aria-label="نقل المنتج لأسفل"' + (vi === adminShown.length - 1 ? " disabled" : "") + '><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>' +
@@ -2643,6 +2748,8 @@
           document.getElementById("fDesc").value = p.desc;
           formPhotoList = p.photos.slice();
           formCats = new Set(p.cats);
+          document.getElementById("fBadge").value = p.badge || "";
+          document.getElementById("fVisible").checked = !p.hidden;
           del.style.display = "";
         } else {
           editingId = null;
@@ -2652,6 +2759,8 @@
           document.getElementById("fDesc").value = "";
           formPhotoList = [];
           formCats = new Set();
+          document.getElementById("fBadge").value = "";
+          document.getElementById("fVisible").checked = true;
           del.style.display = "none";
         }
         syncCatChips();
@@ -2670,7 +2779,9 @@
           code: null,
           name: name, price: Math.round(price),
           desc: document.getElementById("fDesc").value.trim(),
-          cats: Array.from(formCats), photos: photos
+          cats: Array.from(formCats), photos: photos,
+          badge: document.getElementById("fBadge").value || "",
+          hidden: !document.getElementById("fVisible").checked
         };
         if (editingId) {
           DATA.products.forEach(function (p) { if (p.id === editingId) record.code = p.code; });
@@ -3421,6 +3532,23 @@
         DATA.products.forEach(function (x) { if (x.id === id) p = x; });
         if (p) { loadForm(p); renderAdmin(); if (isMobileAdmin()) setEditView(true); else document.getElementById("productForm").scrollIntoView({ behavior: "smooth", block: "start" }); }
       });
+      /* Per-product visibility switch in the list: hide a set from
+         visitors without deleting it. The change event carries the
+         new switch state, so the row click (which opens the editor)
+         never fires from the switch itself. */
+      document.getElementById("adminList").addEventListener("change", function (e) {
+        var hb = e.target && e.target.closest ? e.target.closest("[data-hide]") : null;
+        if (!hb) return;
+        var id = Number(hb.getAttribute("data-hide"));
+        var p = null; DATA.products.forEach(function (x) { if (x.id === id) p = x; });
+        if (!p) return;
+        p.hidden = !hb.checked;
+        persistData();
+        renderAdmin();
+        renderGrid();
+        sbSaveProduct(p, false, true);
+        toast(p.hidden ? "المنتج اتخفى من الموقع مؤقتًا." : "المنتج رجع يظهر في الموقع.");
+      });
       document.querySelectorAll("#catChips .chip").forEach(function (ch) {
         ch.addEventListener("click", function () {
           var c = ch.getAttribute("data-cat");
@@ -3738,6 +3866,7 @@
       loadForm(DATA.products[0] || null);
       syncFromSupabase();
       if (/(^|[?&])admin\b/.test(location.search) || location.hash === "#admin") requestAdmin();
+      countVisit();
     </script>
   </body>
 </html>
