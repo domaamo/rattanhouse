@@ -646,9 +646,9 @@
       .stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem; }
       .stat-card b { display: block; font-size: 1.5rem; font-weight: 800; color: var(--olive-deep); line-height: 1.1; }
       .stat-card span { font-size: .83rem; color: var(--ink-soft); font-weight: 700; }
-      .admin-grid { display: grid; gap: 1.4rem; align-items: start; }
+      .admin-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.4rem; align-items: start; }
       @media (min-width: 920px) { .admin-grid { grid-template-columns: 380px 1fr; } }
-      .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 1.1rem; box-shadow: 0 4px 14px rgba(84, 66, 32, .05); }
+      .panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 1.1rem; box-shadow: 0 4px 14px rgba(84, 66, 32, .05); }
       .panel h2 { margin: 0 0 1rem; font-size: 1.08rem; font-weight: 800; }
       .admin-item {
         display: flex; gap: .7rem; align-items: center; width: 100%; text-align: start;
@@ -683,7 +683,7 @@
       .settings-panel > p { color: var(--ink-soft); margin: 0 0 1.2rem; font-size: .93rem; }
       .settings-group { border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1rem .3rem; margin: 0 0 1rem; background: var(--bg-soft); }
       .settings-group legend { font-weight: 800; font-size: .98rem; padding: 0 .5rem; color: var(--olive-deep); }
-      .settings-cols { display: grid; gap: 0 1rem; }
+      .settings-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1rem; }
       @media (min-width: 760px) { .settings-cols { grid-template-columns: 1fr 1fr; } }
       .logo-preview { display: flex; align-items: center; justify-content: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1rem; margin-bottom: 1rem; overflow: hidden; }
       .color-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
@@ -823,11 +823,15 @@
       .gold-divider-wrap { padding: 0 1rem; background: transparent; }
       /* ============ ADMIN REDESIGN ============ */
       .admin-wrap { max-width: 1240px; }
-      .admin-shell { display: grid; gap: .9rem; align-items: start; }
+      /* minmax(0,1fr): the track can never grow past the screen — the
+         sidebar nav is a horizontal scroll strip, and its content width
+         must not stretch the whole page (that was the mobile overflow:
+         the head and toolbar buttons cut off at the left edge). */
+      .admin-shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; align-items: start; }
       @media (min-width: 920px) { .admin-shell { grid-template-columns: 248px minmax(0,1fr); gap: 1.2rem; } }
       /* Sidebar: sticky compact tab bar on phones, sticky column on desktop.
          Every control stays — only the layout changes. */
-      .admin-sidebar { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: .5rem .55rem; box-shadow: 0 4px 14px rgba(84,66,32,.05); position: sticky; top: calc(var(--header-h, 68px) + 8px); z-index: 50; }
+      .admin-sidebar { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: .5rem .55rem; box-shadow: 0 4px 14px rgba(84,66,32,.05); position: sticky; top: calc(var(--header-h, 68px) + 8px); z-index: 50; }
       @media (min-width: 920px) { .admin-sidebar { border-radius: 20px; padding: 1rem .8rem; top: calc(var(--header-h,68px) + 14px); } }
       .admin-side-title, .admin-side-sub { display: none; }
       @media (min-width: 920px) {
