@@ -2747,13 +2747,20 @@
         if (!adminView || adminView.classList.contains("hidden")) return;
         if (!authSession || !authSession.access_token) return;
         /* One pass at a time across tabs: a short localStorage lock
-           (10 minutes) so two open admin tabs never both run it. */
+           so two open admin tabs never both run it. The running tab
+           refreshes the lock every 30 seconds; a closed tab stops
+           refreshing, so its lock goes stale within two minutes and
+           a fresh open can take over instead of waiting ten. */
         var lockId = "tab-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
         var lock = smLockRead();
-        if (lock && lock.t && (Date.now() - lock.t) < 10 * 60 * 1000) return;
+        if (lock && lock.t && (Date.now() - lock.t) < 2 * 60 * 1000) return;
         try { localStorage.setItem(SM_LOCK_KEY, JSON.stringify({ t: Date.now(), id: lockId })); } catch (e) {}
         smPassRunning = true;
+        var smLockTimer = setInterval(function () {
+          try { localStorage.setItem(SM_LOCK_KEY, JSON.stringify({ t: Date.now(), id: lockId })); } catch (e) {}
+        }, 30000);
         function releaseLock() {
+          try { clearInterval(smLockTimer); } catch (e) {}
           try {
             var cur = smLockRead();
             if (cur && cur.id === lockId) localStorage.removeItem(SM_LOCK_KEY);
