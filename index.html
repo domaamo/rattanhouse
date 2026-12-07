@@ -901,9 +901,6 @@
       @media (max-width: 560px) { .admin-toolbar .search-wrap { flex-basis: 100%; } .admin-toolbar select { flex: 1 1 auto; } }
       .admin-toolbar select { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: .45rem .8rem; font: inherit; font-size: .9rem; font-weight: 700; min-height: 2.25rem; }
       .visits-pill { margin-inline-start: auto; font-size: .85rem; font-weight: 700; color: var(--ink-soft); display: inline-flex; align-items: center; gap: .35rem; }
-      /* Small-image pass status: a quiet floating line, out of the
-         document flow so it never shifts the admin layout. */
-      #smProgress { position: fixed; bottom: 14px; inset-inline-start: 14px; z-index: 70; margin: 0; padding: .45rem .85rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: .82rem; color: var(--ink-faint); line-height: 1.4; pointer-events: none; }
       .visits-pill b { color: var(--ink); font-weight: 800; }
       .admin-table-head { display: none; }
       @media (min-width: 760px) {
@@ -1210,7 +1207,6 @@
 
     <!-- ================= ADMIN ================= -->
     <main class="admin-wrap hidden" id="adminView" dir="rtl" lang="ar">
-      <p class="hint hidden" id="smProgress">جارٍ تجهيز الصور…</p>
       <div class="admin-shell">
         <aside class="admin-sidebar" aria-label="قائمة لوحة التحكم">
           <p class="admin-side-title">Rattan House</p>
@@ -1318,6 +1314,7 @@
               <label>الصور</label>
               <div class="photo-manager">
                 <div class="form-thumbs" id="formThumbs"></div>
+                <p class="hint hidden" id="smUploadStatus">جارٍ تجهيز النسخ الخفيفة للصور…</p>
                 <div>
                   <button class="btn btn-olive btn-sm" id="btnPickPhotos" type="button">اختيار صور من الجهاز</button>
                   <input type="file" id="fPhotoUpload" accept="image/*" multiple class="hidden" />
@@ -2783,42 +2780,20 @@
           }
           var heroUrl = photoSrc((DATA.settings || {}).heroImage || "");
           if (heroUrl) addItem(heroUrl, null);
-          var productsWithImages = 0;
-          var productPending = {};
           DATA.products.forEach(function (p) {
             if (!p.photos || !p.photos.length) return;
-            productsWithImages++;
-            p.photos.forEach(function (f) {
-              var before = items.length;
-              addItem(photoSrc(f), p.id);
-              if (items.length > before) productPending[p.id] = (productPending[p.id] || 0) + 1;
-            });
+            p.photos.forEach(function (f) { addItem(photoSrc(f), p.id); });
           });
           if (!items.length) { releaseLock(); return; }
-          var productsWithWork = Object.keys(productPending).length;
-          var doneProducts = 0;
           var created = 0, already = 0, failed = 0;
-          var progressEl = document.getElementById("smProgress");
-          function showProgress() {
-            if (!progressEl || !productsWithWork) return;
-            progressEl.textContent = "جارٍ تجهيز الصور… " + doneProducts + " / " + productsWithImages;
-            progressEl.classList.remove("hidden");
-          }
-          function hideProgress() { if (progressEl) progressEl.classList.add("hidden"); }
           function finishItem(item) {
             if (item.finished) return;
             item.finished = true;
-            if (item.productId !== null && productPending[item.productId] !== undefined) {
-              productPending[item.productId]--;
-              if (productPending[item.productId] <= 0) { delete productPending[item.productId]; doneProducts++; showProgress(); }
-            }
             setTimeout(next, 75);
           }
-          showProgress();
           var i = 0;
           function next() {
             if (i >= items.length) {
-              hideProgress();
               try { console.info("Small images: created " + created + ", already " + already + ", failed " + failed + "."); } catch (e) {}
               releaseLock();
               return;
@@ -4043,6 +4018,7 @@
         var status = document.getElementById("uploadStatus");
         var bar = document.getElementById("uploadBar");
         var barFill = bar.querySelector("i");
+        var smUp = document.getElementById("smUploadStatus");
         var btn = document.getElementById("btnPickPhotos");
         function setStatus(msg, isErr) { status.textContent = msg; status.classList.toggle("error", !!isErr); }
         if (!authSession || !authSession.access_token) {
@@ -4069,6 +4045,7 @@
                    later. */
                 var smName = smFileName(fullName);
                 if (!smName) return publicUrl;
+                if (smUp) { smUp.textContent = "جارٍ تجهيز النسخة الخفيفة للصورة " + (idx + 1) + " من " + files.length + "…"; smUp.classList.remove("hidden"); }
                 return compressSmallImage(file).then(function (smBlob) {
                   if (!smBlob) return publicUrl;
                   return storageUpload(smBlob, "webp", smName).then(function () { return publicUrl; }, function () { return publicUrl; });
@@ -4088,6 +4065,7 @@
         chain.then(function () {
           photoUploading = false;
           btn.disabled = false;
+          if (smUp) smUp.classList.add("hidden");
           setTimeout(function () { bar.classList.add("hidden"); barFill.style.width = "0"; }, 700);
           if (policyFailed) {
             setStatus("رفع الصور لسه مش مفعّل في إعدادات تخزين الموقع: لازم تتضاف صلاحية تخزين تسمح للحساب المسجل دخوله برفع ملفات في مخزن الصور، مع بقاء الصور قابلة للعرض للجميع. لحد ما الصلاحية دي تتفعّل الرفع هيقف — وباقي الموقع شغال عادي.", true);
